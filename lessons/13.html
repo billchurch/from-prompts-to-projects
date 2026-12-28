@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13 · Track work on GitHub | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 13 / 23</p><h1>Track work on GitHub</h1>
+<div class="actions"><a class="lab" href="../exercises/13/index.html" aria-label="Practice Lesson 13">Practice lab</a></div><p>“Make the sensor work” could mean printing one line on your Mac or wiring up a board. Give the first checkpoint a finish line. Publish your local repo privately, write an issue with a testable outcome, then have Codex create it with <code>gh</code> and verify it online.</p>
+<p><a href="../exercises/13/index.html">Practice lab</a></p>
+<h2 id="starting-point">Starting point</h2>
+<p>You need Git and the GitHub CLI (<code>gh</code>), a GitHub account, and Codex desktop. Start with the local <code>main</code> branch in <code>~/Developer/environment-monitor</code> from <a href="12.html">Lesson 12</a>. It contains committed versions of <code>AGENTS.md</code>, <code>README.md</code>, and <code>.gitignore</code>. The plan is in <code>README.md</code>; there should be no simulator, server, dashboard, or firmware code yet. You do not need an ESP32.</p>
+<p>Run these commands in Terminal, not in a course download or the separate <code>monitor-practice</code> folder:</p>
+<pre><code class="language-sh">cd ~/Developer/environment-monitor
+git status -sb
+git remote -v
+git ls-files
+git log --oneline -n 4
+</code></pre>
+<p>Look for <code>## main</code> with no files listed below it, no remotes, and only the expected tracked files. Review the plan and the contents of the commits you will push (<code>git log -p --all</code>; press <code>q</code> to exit). Check for credentials and personal data. An ignore rule does not remove secrets from past commits. If you find a secret, stop: do not push it or paste it into Codex, Terminal output shared with others, or an issue.</p>
+<h2 id="publish-the-plan-privately">Publish the plan privately</h2>
+<p>Check the CLI account:</p>
+<pre><code class="language-sh">gh auth status
+</code></pre>
+<p>If needed, run <code>gh auth login --hostname github.com --git-protocol https --web</code>, sign in in your browser, and choose to authenticate Git with your GitHub credentials. Do not give Codex any login codes or tokens. If the wrong account is active, run <code>gh auth switch --hostname github.com</code> and choose the correct account before continuing.</p>
+<p>In the same Terminal tab, identify the destination:</p>
+<pre><code class="language-sh">owner=$(gh api --hostname github.com user --jq .login)
+repo=&quot;$owner/environment-monitor&quot;
+printf '%s\n' &quot;$repo&quot;
+</code></pre>
+<p>If the lookup fails, or the printed owner is not your personal GitHub username, stop and correct the login. If the name is right and <code>git remote -v</code> was empty, publish:</p>
+<pre><code class="language-sh">gh repo create &quot;$repo&quot; --private --source=. --remote=origin --push
+</code></pre>
+<p>This creates the private GitHub repo, points the local remote <code>origin</code> to it, and pushes the commits. Verify each part:</p>
+<pre><code class="language-sh">git remote -v
+git status -sb
+gh repo view &quot;$repo&quot; --json nameWithOwner,visibility,url
+git rev-parse HEAD
+git ls-remote origin refs/heads/main
+</code></pre>
+<p>Expect <code>origin</code> to point to the intended owner and repo, <code>main</code> to track <code>origin/main</code>, and <code>visibility</code> to be <code>PRIVATE</code>. The hash printed by <code>git rev-parse HEAD</code> should match the hash beside <code>refs/heads/main</code>. Open the URL returned by <code>gh repo view</code>. In the browser, confirm the <strong>Private</strong> badge and read the contract in <code>README.md</code> on <code>main</code>.</p>
+<p>If <code>origin</code> already exists, inspect it first. If it is the correct private repo and <code>main</code> is already pushed, skip creation. If it points elsewhere, stop; do not overwrite it just to get through the lesson. If creation reports an error, inspect the remote and check the GitHub repo before retrying. If you have confirmed that both the repo and <code>origin</code> are correct and only the push was missing, run <code>git push -u origin main</code>. Do not force a push if Git reports that the remote has work you do not have.</p>
+<h2 id="turn-the-simulator-checkpoint-into-an-issue">Turn the simulator checkpoint into an issue</h2>
+<p>Keep the scope to <code>simulator.py</code>. The issue tells the next session what to prove without a running server or ESP32. The contract in <code>README.md</code> remains the reference for all sources.</p>
+<p>Use the title <strong>Simulate the sensor</strong> and the following issue body. These are acceptance checks for the next lesson, not commands that should work yet.</p>
+<pre><code class="language-markdown">Build the first checkpoint in README.md: a repeatable simulator on a Mac without a board or API server.
+
+ - [ ] `python3 simulator.py --once --dry-run` prints one JSON object on one line and exits successfully. Run it twice and compare the fields and values, not the spacing: `{&quot;sensor_id&quot;:&quot;desk&quot;,&quot;temperature_c&quot;:20,&quot;humidity_pct&quot;:45,&quot;pressure_hpa&quot;:1013.25}`.
+- [ ] `python3 simulator.py --dry-run` prints the same sample about every five seconds. Observe two lines and stop it with Control-C.
+- [ ] `python3 simulator.py --fail-read` writes a clear error to stderr, produces no reading on stdout, and exits nonzero. No zero-value substitute.
+
+Out of scope: API, SQLite, dashboard, firmware, and real hardware.
+</code></pre>
+<p>Open <code>~/Developer/environment-monitor</code> in Codex desktop. Paste the checklist above and use this prompt:</p>
+<blockquote>
+<p>Read AGENTS.md and README.md. Use the checklist I provided to draft the issue “Simulate the sensor.” Keep the file scope at simulator.py and each check runnable without a server or board. Show the title and body in chat. Do not change files or create the issue yet.</p>
+</blockquote>
+<p>Read the draft. If it mixes in the API or changes a flag or field name, ask Codex to correct it. Once you approve the wording, use this second prompt. Replace <code>OWNER/environment-monitor</code> with the exact repository name you verified in Terminal. A shell variable from Terminal is not available in Codex's shell.</p>
+<blockquote>
+<p>Use <code>gh issue create</code> with <code>--repo OWNER/environment-monitor</code>, the approved title, and the approved body. If you use <code>--body-file</code>, use a temporary file outside the project and remove that file afterward. Request approval before sending the write. Create exactly one issue and show me the returned URL. Do not implement it, commit anything, push, or close the issue.</p>
+</blockquote>
+<p>Review the command and target before you approve. If Codex cannot send the command, leave the draft in chat. Check its permissions and your GitHub login; do not work around a denied approval.</p>
+<h2 id="verify-the-issue-online">Verify the issue online</h2>
+<p>Open the returned URL while signed into the correct GitHub account. Check the owner and repo, issue number, title, <strong>Open</strong> state, and all three acceptance checks. <code>gh</code> can also read back the result. In your Terminal tab from earlier, replace <code>1</code> with your issue number:</p>
+<pre><code class="language-sh">gh issue view 1 --repo &quot;$repo&quot; --json title,state,body,url
+git status -sb
+</code></pre>
+<p>The issue is on GitHub; creating it does not modify tracked files or create a local commit. Expect <code>## main...origin/main</code> and no pending changes.</p>
+<p>If the write was attempted but there was no URL, look in the private repo's <strong>Issues</strong> tab before retrying. Check both open and closed issues if needed. If you posted in the wrong repo, close the mistaken issue if you have access, then use the correct target. Keep the intended issue <strong>open</strong> for Lesson 14.</p>
+<h2 id="transfer-exercise-decide-if-the-job-is-done">Transfer exercise: Decide if the job is done</h2>
+<p>Pretend you're checking tomorrow's diff. The one-shot sample matches the contract. Two repeated samples arrive five seconds apart. The failure command prints a line with <code>temperature_c</code> set to <code>0</code> and exits successfully.</p>
+<p>Would you close the issue? Point to the exact acceptance check that decides it. Draft one sentence asking Codex to fix the failing behavior without changing the successful output.</p>
+<p><strong>Artifact:</strong> Keep your private repo URL, the verified issue URL, and your one-sentence repair request in your notes. The issue itself should remain open with the approved checklist.</p>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>Leave the issue open. The failure check requires an error on stderr, no reading on stdout, and a nonzero exit. A zero-degree reading looks like valid data, and a successful exit hides the failure.</p>
+<p>An example repair request: “Fix <code>--fail-read</code> in <code>simulator.py</code> so it emits an error on stderr, prints no reading, and exits nonzero; leave both successful <code>--dry-run</code> paths unchanged.”</p>
+</details>
+
+<nav class="paging"><a href="12.html">← 12 · Plan the application</a><a href="14.html">Next: 14 · Simulate the sensor</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

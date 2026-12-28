@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>04 · Meet Codex desktop | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 04 / 23</p><h1>Meet Codex desktop</h1>
+<div class="actions"><a class="lab" href="../exercises/04/index.html" aria-label="Practice Lesson 04">Practice lab</a></div><p>ChatGPT in a browser is a pen pal: you copy code out, paste it in, and hope nothing went missing. Codex desktop sits inside a folder on your Mac. It can read your files, propose edits, and ask to run commands. Before you let it change a single line, you will sign in, select a small practice folder, run a read-only inspection, and decide which actions need your approval.</p>
+<p><a href="../exercises/04/index.html">Practice lab</a></p>
+<h2 id="prerequisites-and-starting-state">Prerequisites and starting state</h2>
+<ul>
+<li>You checked your Mac setup in Lesson 03 (Terminal, Git, VS Code).</li>
+<li>You have the <a href="https://chatgpt.com/codex/">desktop app with Codex</a> installed on your Mac and a <strong>ChatGPT Plus</strong> account.</li>
+<li>You do <strong>not</strong> need an API key, an ESP32 board, or a GitHub account yet.</li>
+</ul>
+<h2 id="step-1-create-the-practice-folder">Step 1: Create the practice folder</h2>
+<p>Never point Codex at your whole home folder (<code>~</code>) or your real <code>Documents/Arduino</code> sketches when you are testing. Create a tiny practice folder first.</p>
+<p>Open <strong>Terminal</strong> and run:</p>
+<pre><code class="language-bash">mkdir -p ~/Developer/monitor-practice
+cd ~/Developer/monitor-practice
+pwd
+ls -a
+</code></pre>
+<p>Continue only if <code>pwd</code> ends in <code>/Developer/monitor-practice</code>. If <code>app.js</code> is already there, inspect it instead of replacing it. If the folder contains other work, don't use it for this exercise. In a new, empty practice folder, create the starter:</p>
+<pre><code class="language-bash">cat &lt;&lt;'EOF' &gt; app.js
+button.textContent = &quot;Go&quot;;
+refresh();
+setInterval(refresh, 5000);
+EOF
+</code></pre>
+<p>Verify the folder contains only <code>app.js</code> with the three lines from Lesson 02. This is a fragment, not a standalone dashboard; don't try to execute it.</p>
+<pre><code class="language-bash">ls -la
+cat app.js
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-text">button.textContent = &quot;Go&quot;;
+refresh();
+setInterval(refresh, 5000);
+</code></pre>
+<h2 id="step-2-sign-in-to-codex-desktop">Step 2: Sign in to Codex desktop</h2>
+<ol>
+<li>Open <strong>Codex desktop</strong> on your Mac.</li>
+<li>Choose <strong>Sign in with ChatGPT</strong> and complete sign-in in your browser.</li>
+<li>Return to Codex desktop.</li>
+</ol>
+<p>You do not need to paste an API key or store any password in a project file.</p>
+<h2 id="step-3-select-only-the-practice-folder">Step 3: Select only the practice folder</h2>
+<ol>
+<li>In Codex desktop, open a project folder and select <code>~/Developer/monitor-practice</code>.</li>
+<li>Check the project name and path to confirm you're in <code>~/Developer/monitor-practice</code>, not your home folder, <code>Desktop</code>, or <code>Documents/Arduino</code>. Use the local workspace, not a worktree or a cloud task.</li>
+<li>Check the permissions control below the message box. Keep <strong>Full access</strong> off. Select a read-only sandbox if your app offers it and <strong>Ask for approval</strong> if available, so you review requests yourself. See <a href="https://learn.chatgpt.com/docs/permission-modes">OpenAI's permissions guide</a> for current controls. The sandbox limits what Codex can do. The approval mode determines when it pauses and who reviews the request. Your prompt is an instruction, not a security setting.</li>
+</ol>
+<h2 id="step-4-ask-for-a-read-only-inspection">Step 4: Ask for a read-only inspection</h2>
+<p>Before asking Codex to edit anything, ask it to read the file and explain what it sees. Copy this prompt into a new thread inside <code>monitor-practice</code>:</p>
+<blockquote>
+<p>Read <code>app.js</code> in this folder. Explain what each line does in plain English. Don't edit any files. Use no shell commands except to read this file.</p>
+</blockquote>
+<p>Inspect the response:</p>
+<ul>
+<li>Did it name <code>app.js</code>?</li>
+<li>Did it explain that <code>&quot;Go&quot;</code> is the button label, <code>refresh()</code> runs once on load, and <code>setInterval(refresh, 5000)</code> repeats every five seconds?</li>
+<li>Did it refrain from editing <code>app.js</code> or asking to install tools?</li>
+</ul>
+<h3 id="verify-nothing-changed">Verify nothing changed</h3>
+<p>Do not rely only on what Codex says. Check the file yourself in Terminal:</p>
+<pre><code class="language-bash">cd ~/Developer/monitor-practice
+cat app.js
+</code></pre>
+<p>Your output should still be the exact same three lines, unchanged.</p>
+<h2 id="step-5-know-which-actions-need-approval">Step 5: Know which actions need approval</h2>
+<p>The app may allow in-sandbox reads or workspace edits without asking. A request outside the sandbox may prompt or be blocked. In this exercise, only reading the practice file is in scope. Check the exact path and the whole command, including anything after <code>&amp;&amp;</code>, before approving a request. If you're unsure, decline.</p>
+<table>
+<thead>
+<tr><th>Proposed action</th><th>What to do in this exercise</th></tr>
+</thead>
+<tbody>
+<tr><td>Open or run <code>cat app.js</code> in <code>monitor-practice</code></td><td>In scope. If asked, verify the path and allow just that read.</td></tr>
+<tr><td>Create, edit, or delete a file</td><td>Decline if asked. If a write already started, stop the task and inspect the changes.</td></tr>
+<tr><td>Run <code>npm init -y &amp;&amp; npm install jest</code></td><td>Decline. It writes project files and attempts to download packages. Neither action is needed to read three lines.</td></tr>
+<tr><td>Access another folder, read personal credentials, or push to GitHub</td><td>Decline. None of these actions belongs in this task.</td></tr>
+</tbody>
+</table>
+<h2 id="recovery-if-something-goes-off-track">Recovery: If something goes off track</h2>
+<ul>
+<li><strong>Picked the wrong folder:</strong> Do not send a prompt. Switch the project folder to <code>~/Developer/monitor-practice</code> and start a new thread.</li>
+<li><strong>Codex offers an edit or command you did not ask for:</strong> Click <strong>Reject</strong> (or Cancel), then reply plainly: <code>Do not edit files or install anything. Answer in text only.</code></li>
+<li><strong><code>app.js</code> got changed by mistake:</strong> Stop the task. Inspect <code>app.js</code> and list the folder again. If the only change is to the disposable starter, confirm the path and use the three-line starter from Step 1 to restore it. Keep any unrelated files intact.</li>
+</ul>
+<h2 id="hands-on-exercise">Hands-on exercise</h2>
+<ol>
+<li>
+<p>Complete the <a href="../exercises/04/index.html">Practice lab</a> to practice judging example approval requests.</p>
+</li>
+<li>
+<p>In Codex desktop inside <code>~/Developer/monitor-practice</code>, send this second read-only prompt:</p>
+<blockquote>
+<p>Read <code>app.js</code>. What would happen to the dashboard if line 3 were removed? Don't edit anything. Use no shell commands except to read this file.</p>
+</blockquote>
+</li>
+<li>
+<p>Check that Codex explains the stale-reading behavior (one initial reading on load, no automatic five-second refresh) and leaves <code>app.js</code> untouched.</p>
+</li>
+</ol>
+<p><strong>Artifact:</strong> Write a three-line note (on paper or in your personal notes, outside the repo) answering:</p>
+<ol>
+<li>Which folder you opened in Codex desktop.</li>
+<li>How you verified <code>app.js</code> was unchanged after your inspection.</li>
+<li>Two actions you would always reject if you only asked for a read-only explanation.</li>
+</ol>
+<h3 id="ask-codex-to-tutor-you">Ask Codex to tutor you</h3>
+<p>In the <strong>course</strong> folder (not <code>monitor-practice</code>), you can ask Codex to quiz you:</p>
+<blockquote>
+<p>Read AGENTS.md and lessons/04.md. Quiz me on which Codex desktop actions need approval, one scenario at a time. Do not run commands or give me the answer first.</p>
+</blockquote>
+<h3 id="hints">Hints</h3>
+<ul>
+<li>If an action changes files, installs software, or talks to the network, it is never &quot;read-only.&quot;</li>
+<li>Clicking <strong>Reject</strong> does not break the session; it tells Codex to stay inside your boundary.</li>
+<li>Keep <code>~/Developer/monitor-practice/app.js</code> with <code>&quot;Go&quot;</code> and the five-second timer intact — Lesson 05 starts from this exact folder.</li>
+</ul>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>For the video's prediction challenge (<code>Read app.js and suggest a test</code>):</p>
+<ul>
+<li><strong>Read <code>monitor-practice/app.js</code>:</strong> Safe read-only inspection. Allow.</li>
+<li><strong>Edit <code>app.js</code> to add <code>console.log</code>:</strong> Changes a file on disk, and you only asked for a suggestion. Reject.</li>
+<li><strong>Run <code>brew install node</code>:</strong> Installs system software from the network without being asked. Reject.</li>
+</ul>
+<p>For the hands-on exercise: removing line 3 (<code>setInterval(refresh, 5000);</code>) leaves <code>refresh()</code> intact, so the dashboard still fetches one reading when the page opens, then stops updating automatically. You verify <code>app.js</code> is unchanged by running <code>cat ~/Developer/monitor-practice/app.js</code> in Terminal and confirming all three lines match the original.</p>
+</details>
+
+<nav class="paging"><a href="03.html">← 03 · Set up a Mac</a><a href="05.html">Next: 05 · Start a repository</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

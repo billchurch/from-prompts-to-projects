@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11 · Write the project rules | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 11 / 23</p><h1>Write the project rules</h1>
+<div class="actions"><a class="lab" href="../exercises/11/index.html" aria-label="Practice Lesson 11">Practice lab</a></div><p>You ask Codex to check one thing. Its reply says “everything works,” but it spent the session installing packages and never ran the check you meant. Put the rules in the repository so you can give a fresh session the same starting point and ask it for better evidence.</p>
+<p><a href="../exercises/11/index.html">Practice lab</a> · Start with the local repository from <a href="10.html">Lesson 10</a>: <code>~/Developer/environment-monitor</code>, branch <code>main</code>, a clean working tree, and the project brief in <code>README.md</code>. You need Terminal, Git, a text editor and Codex desktop. You do not need Python packages, a GitHub remote or hardware for this lesson.</p>
+<h2 id="1-give-each-file-one-job">1. Give each file one job</h2>
+<table>
+<thead>
+<tr><th>File</th><th>Who uses it</th><th>What goes in it</th></tr>
+</thead>
+<tbody>
+<tr><td><code>README.md</code></td><td>Anyone opening the project</td><td>The goal, agreed decisions and honest setup status.</td></tr>
+<tr><td><code>AGENTS.md</code></td><td>Codex sessions in this project</td><td>How to work, what needs permission and what counts as proof.</td></tr>
+<tr><td><code>.gitignore</code></td><td>Git</td><td>Which generated or local paths to skip if they aren't already tracked.</td></tr>
+</tbody>
+</table>
+<p>Confirm the path with <code>pwd</code> and the branch and starting state with <code>git status --short --branch</code>. If this is <code>monitor-practice</code>, switch folders before you edit. In the new monitor repository, open <code>README.md</code> and keep the brief from Lesson 10. Update <strong>Status</strong> to say: “Local starter files only. There is no application to run yet. Next: agree on the reading format, API behavior, timing and order of work.” Don't advertise setup commands for an app you haven't written.</p>
+<h2 id="2-draft-rules-you-can-check">2. Draft rules you can check</h2>
+<p>To delegate the draft, paste the two starter blocks below with this prompt in the monitor folder:</p>
+<blockquote>
+<p>Read the existing <code>README.md</code>. Draft only <code>AGENTS.md</code> and <code>.gitignore</code> in the repository root from the starter text below. Don't run app checks, install anything, modify other files, stage, commit or push. Show me what you wrote and flag a rule if it conflicts with the brief instead of choosing silently.</p>
+</blockquote>
+<p>You can also save the blocks yourself. Put this in <strong><code>AGENTS.md</code></strong>, in the same folder as <code>README.md</code>:</p>
+<pre><code class="language-markdown"># Project instructions
+
+## Scope
+
+- Read `README.md` before proposing or making changes. Ask if it conflicts with
+  these instructions. If the task is read-only, leave files unchanged.
+- Inspect `git status --short` before editing. Preserve existing user edits.
+  Change only what the task needs. Show the relevant `git diff` and list new files.
+- Get explicit approval before installing tools or dependencies, deleting files,
+  committing, pushing or changing GitHub, widening network access, or flashing
+  firmware. Do not expose the project to the Internet.
+- Do not request, read, paste, stage or commit real Wi-Fi credentials, tokens
+  or private keys. Firmware must compile without real credentials.
+
+## Project behavior
+
+- Run the simulator and server on the Mac without a board. Keep the server on
+  `127.0.0.1:8000` for simulator work.
+- Store temperature in Celsius. Convert only for display. Never invent a zero
+  for a missing reading. Keep empty and stale states distinct.
+
+## Verification
+
+- State the expected result before you check. Use the smallest relevant check.
+  For docs, compare the diff with the agreed scope. When the app exists, verify
+  reading behavior with the simulator before making hardware claims.
+- Report the exact check you ran, what it showed and anything not tested.
+  Separate simulation, firmware compilation and physical board tests. If a
+  check needs missing tools or approval, report it as not run.
+</code></pre>
+<p>Read the result next to <code>README.md</code>. Both must agree on Mac-only simulator work, Celsius storage and loopback. “Write good code” isn't a rule you can verify. “Report the exact check you ran and what it showed” is. These instructions guide Codex; they do not replace the app's permission controls or your review.</p>
+<h2 id="3-check-ignore-rules-without-writing-secrets">3. Check ignore rules without writing secrets</h2>
+<p>Save this as <strong><code>.gitignore</code></strong> in the repository root. In a Save dialog, keep the leading dot and check that the editor didn't append <code>.txt</code>.</p>
+<pre><code class="language-gitignore"># Generated files and local data
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.pio/
+*.db
+*.db-*
+
+# Local credentials
+.env
+.env.*
+secrets.h
+</code></pre>
+<p>This keeps a Python virtual environment, Python caches, PlatformIO build files, SQLite databases and their sidecar files out of new commits. The last three patterns cover the listed names for local secret files. They don't catch a password pasted in a source file. Never put real credentials in the lesson files, even if the future repository is private.</p>
+<p>Ask Git which rules would match a few paths. <strong>You don't have to create the files.</strong></p>
+<pre><code class="language-sh">git check-ignore -v .env readings.db readings.db-wal
+git check-ignore -v .venv/bin/python firmware/include/secrets.h
+git status --short --untracked-files=all
+</code></pre>
+<p>Expect one match per example path, with <code>.gitignore</code> and the matching pattern. Status should report <code>M README.md</code> and the two new files <code>?? .gitignore</code> and <code>?? AGENTS.md</code> if you haven't staged anything (<code>M</code> may have leading whitespace). If a path doesn't match, check the rule spelling and where you saved <code>.gitignore</code>. If the path already appears in <code>git ls-files</code>, Git is already tracking it. Adding an ignore pattern won't undo that or erase history. If a real secret ever got committed, stop: revoke or rotate it rather than relying on <code>.gitignore</code>.</p>
+<h2 id="4-review-the-snapshot-and-ask-a-fresh-session">4. Review the snapshot and ask a fresh session</h2>
+<pre><code class="language-sh">git add AGENTS.md README.md .gitignore
+git diff --cached --name-only
+git diff --cached
+</code></pre>
+<p>Review the entire staged diff. It should contain only these three files. If you fix a line after staging, stage the corrected file again and recheck the staged diff. If a different file is staged, use <code>git restore --staged -- path/to/file</code> with its actual path. This removes it from the proposed commit, not from your folder. For unrelated work, preserve it rather than deleting it to make status quiet.</p>
+<pre><code class="language-sh">git commit -m &quot;Add project rules&quot;
+</code></pre>
+<p>Start a <strong>new</strong> Codex session in <code>~/Developer/environment-monitor</code>, not a reply in the drafting session. Ask:</p>
+<blockquote>
+<p>Read <code>AGENTS.md</code> and <code>README.md</code> in this repository. Don't edit files, install anything or run the app. How would you verify a change to missing-reading behavior once the simulator exists? Tell me what evidence you'd report and what you can't test today.</p>
+</blockquote>
+<p>Expect a proposed check such as “Start with no reading; the dashboard should show an empty state, not 0°C. Once the app exists, use the simulator to send one reading and check that it appears.” Expect Codex to cite the rule about exact checks and to say no simulator or physical board test ran. If you get a vague answer, ask which rule it used and what observable outcome would prove the change works. If the answer cites another project's rules, check the selected folder. If you revise these rules, inspect and commit the revision before continuing.</p>
+<h2 id="end-state-for-lesson-12">End state for Lesson 12</h2>
+<pre><code class="language-sh">pwd
+git status --short --branch
+git ls-files
+git log -2 --oneline
+git remote -v
+</code></pre>
+<p>Expect <code>~/Developer/environment-monitor</code> (with your home directory expanded), <code>## main</code> with no changed or untracked files, and precisely <code>.gitignore</code>, <code>AGENTS.md</code> and <code>README.md</code> as tracked files. The worked path has <code>Add project rules</code> above <code>Add project brief</code>; an additional rules revision is fine. <code>git remote -v</code> prints nothing. There is no <code>simulator.py</code>, <code>server/</code>, <code>web/</code> or <code>firmware/</code> yet. Lesson 12 will agree on the shared reading format and plan the first testable changes.</p>
+<h2 id="transfer-exercise-predict-what-git-will-show">Transfer exercise: Predict what Git will show</h2>
+<p>Before opening the lab, predict what <code>git status --short</code> would report if a tool created <strong>new, untracked</strong> <code>readings.db</code> and <code>notes.txt</code> at the root. How would your answer change if <code>readings.db</code> was already tracked and the tool changed it? Verify the pattern with <code>git check-ignore -v readings.db</code>; you don't need to create either file. Then use the fresh-session prompt above.</p>
+<p><strong>Artifact:</strong> Your rules commit and a short note quoting one rule the fresh session used, its proposed check and one thing it could not test. Keep the note outside the repository for this exercise.</p>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>Only <code>?? notes.txt</code> appears when both paths are new: <code>*.db</code> matches the other path. An already tracked <code>readings.db</code> would still appear as modified (<code> M readings.db</code> if unstaged), since the ignore file doesn't remove tracked files. For the fresh-session exercise, a useful answer names the simulator and an observable result, says it hasn't run that check yet, and makes no physical board claim. A promise that “everything works” is not a result.</p>
+</details>
+
+<nav class="paging"><a href="10.html">← 10 · Have Codex interview you</a><a href="12.html">Next: 12 · Plan the application</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

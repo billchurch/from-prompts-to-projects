@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>15 · Collect readings | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 15 / 23</p><h1>Collect readings</h1>
+<div class="actions"><a class="lab" href="../exercises/15/index.html" aria-label="Practice Lesson 15">Practice lab</a></div><p>Send JSON to a Python API, restart it and retrieve the saved reading from SQLite. A successful response only tells you what happened while the server was running. Restart the process before you call the save proven.</p>
+<p><a href="../exercises/15/index.html">Practice lab</a> (no install or account required).</p>
+<h2 id="start-with-the-simulator">Start with the simulator</h2>
+<p>Use <code>~/Developer/environment-monitor</code> with the working <code>simulator.py</code> from Lesson 14, Python 3 and two Terminal windows. Run all commands from the project root. You don't need a board. You need internet access once to install FastAPI and Uvicorn into the project's virtual environment.</p>
+<pre><code class="language-sh">cd ~/Developer/environment-monitor
+python3 simulator.py --once --dry-run
+git status --short
+</code></pre>
+<p>The dry run should show <code>desk</code>, 20 °C, 45% humidity and 1013.25 hPa. If not, check Lesson 14 first. Review existing changes before you start.</p>
+<h2 id="give-codex-one-job">Give Codex one job</h2>
+<p>Open the project folder in Codex desktop and give it this prompt with the reference code below:</p>
+<blockquote>
+<p>Read AGENTS.md, README.md and simulator.py. Add server/main.py and requirements.txt using the reference below. Keep all four input keys and units unchanged. Validate the payload before inserting it. Use SQLite, a server-generated UTC arrival time, and insertion order for history. Make no dashboard or simulator changes. Check that .gitignore covers .venv/, <strong>pycache</strong>/ and /readings.db; add only missing rules. Don't install anything, run the server or commit yet. Show the files and explain how a failed request avoids an insert.</p>
+</blockquote>
+<p>You can also create the files yourself in VS Code. Put these lines in <code>requirements.txt</code>:</p>
+<pre><code class="language-text">fastapi&gt;=0.115,&lt;1
+pydantic&gt;=2,&lt;3
+uvicorn&gt;=0.30,&lt;1
+</code></pre>
+<p>Save this in <code>server/main.py</code>:</p>
+<pre><code class="language-python">import os
+import sqlite3
+from contextlib import asynccontextmanager, closing
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import FastAPI
+from pydantic import BaseModel, ConfigDict, Field
+
+DEFAULT_DB = Path(__file__).resolve().parents[1] / &quot;readings.db&quot;
+DB = Path(os.environ.get(&quot;MONITOR_DB&quot;, str(DEFAULT_DB)))
+
+
+class ReadingIn(BaseModel):
+    model_config = ConfigDict(strict=True, extra=&quot;forbid&quot;, allow_inf_nan=False)
+
+    sensor_id: str = Field(min_length=1)
+    temperature_c: float
+    humidity_pct: float = Field(ge=0, le=100)
+    pressure_hpa: float
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    with closing(sqlite3.connect(DB)) as conn, conn:
+        conn.execute(&quot;&quot;&quot;
+            CREATE TABLE IF NOT EXISTS readings (
+                id INTEGER PRIMARY KEY,
+                sensor_id TEXT NOT NULL,
+                temperature_c REAL NOT NULL,
+                humidity_pct REAL NOT NULL,
+                pressure_hpa REAL NOT NULL,
+                received_at TEXT NOT NULL
+            )
+        &quot;&quot;&quot;)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+@app.post(&quot;/readings&quot;, status_code=201)
+def add_reading(reading: ReadingIn):
+    received_at = datetime.now(timezone.utc).isoformat().replace(&quot;+00:00&quot;, &quot;Z&quot;)
+    with closing(sqlite3.connect(DB)) as conn, conn:
+        row = conn.execute(
+            &quot;&quot;&quot;INSERT INTO readings
+               (sensor_id, temperature_c, humidity_pct, pressure_hpa, received_at)
+               VALUES (?, ?, ?, ?, ?)&quot;&quot;&quot;,
+            (reading.sensor_id, reading.temperature_c, reading.humidity_pct,
+             reading.pressure_hpa, received_at),
+        )
+        row_id = row.lastrowid
+    return {&quot;id&quot;: row_id, **reading.model_dump(), &quot;received_at&quot;: received_at}
+
+
+@app.get(&quot;/readings&quot;)
+def get_readings():
+    with closing(sqlite3.connect(DB)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(&quot;SELECT * FROM readings ORDER BY id ASC&quot;)
+        return [dict(row) for row in rows]
+</code></pre>
+<p>The four fields in <code>ReadingIn</code> are required. FastAPI rejects invalid input before <code>add_reading</code> runs. The question marks in the insert bind values separately from the SQL text. The connection's transaction commits before the route returns <code>201</code>. On startup, <code>CREATE TABLE IF NOT EXISTS</code> makes an empty table if needed. It doesn't clear an existing table.</p>
+<p>Inspect the new files. Make sure Git ignores your local files with <code>git check-ignore .venv/ server/__pycache__/ readings.db</code>. If a path doesn't appear, add the missing ignore rule; don't stage local data. Then install the dependencies without changing your Mac's main Python installation:</p>
+<pre><code class="language-sh">python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+</code></pre>
+<h2 id="send-reject-and-restart">Send, reject and restart</h2>
+<p>In <strong>Terminal 1</strong>, create an isolated database for this exercise and start the server:</p>
+<pre><code class="language-sh">cd ~/Developer/environment-monitor
+db_dir=$(mktemp -d)
+MONITOR_DB=&quot;$db_dir/readings.db&quot; .venv/bin/python -m uvicorn \
+  server.main:app --host 127.0.0.1 --port 8000
+</code></pre>
+<p>Leave it running. <code>127.0.0.1</code> is the loopback address: the server accepts connections from your Mac, not other machines. The <code>MONITOR_DB</code> setting keeps this test separate from the normal <code>readings.db</code> at the project root. Keep Terminal 1 open so you can reuse the same path after the restart.</p>
+<p>In <strong>Terminal 2</strong>, check the empty history, then send one sample:</p>
+<pre><code class="language-sh">cd ~/Developer/environment-monitor
+url=http://127.0.0.1:8000/readings
+curl -fsS &quot;$url&quot;; printf '\n'
+python3 simulator.py --once
+</code></pre>
+<p>Expect <code>[]</code> first, then <code>HTTP 201</code> with a record like this (the arrival time will differ):</p>
+<pre><code class="language-json">{&quot;id&quot;:1,&quot;sensor_id&quot;:&quot;desk&quot;,&quot;temperature_c&quot;:20.0,&quot;humidity_pct&quot;:45.0,&quot;pressure_hpa&quot;:1013.25,&quot;received_at&quot;:&quot;2026-01-15T14:30:00.123456Z&quot;}
+</code></pre>
+<p>Save the response from <code>GET</code>, then send bad humidity and a payload missing temperature:</p>
+<pre><code class="language-sh">proof=$(mktemp -d)
+curl -fsS &quot;$url&quot; &gt; &quot;$proof/before.json&quot;
+cat &quot;$proof/before.json&quot;; printf '\n'
+python3 simulator.py --once --humidity 145
+echo &quot;simulator exit=$?&quot;
+curl -si &quot;$url&quot; -H 'Content-Type: application/json' \
+  -d '{&quot;sensor_id&quot;:&quot;desk&quot;,&quot;humidity_pct&quot;:45,&quot;pressure_hpa&quot;:1013.25}'
+curl -fsS &quot;$url&quot; &gt; &quot;$proof/after-invalid.json&quot;
+cmp &quot;$proof/before.json&quot; &quot;$proof/after-invalid.json&quot;
+</code></pre>
+<p>Check that <code>before.json</code> contains one record, not an empty array. Expect <code>422</code> for each invalid request and exit code <code>1</code> from the simulator. The <code>cmp</code> command should print nothing: the invalid requests did not add or change a record.</p>
+<p>In <strong>Terminal 1</strong>, press <strong>Control-C</strong> and wait for shutdown. Run the same server command again <strong>without</strong> making a new <code>db_dir</code>:</p>
+<pre><code class="language-sh">MONITOR_DB=&quot;$db_dir/readings.db&quot; .venv/bin/python -m uvicorn \
+  server.main:app --host 127.0.0.1 --port 8000
+</code></pre>
+<p>In <strong>Terminal 2</strong>, run:</p>
+<pre><code class="language-sh">curl -fsS &quot;$url&quot; &gt; &quot;$proof/after-restart.json&quot;
+cmp &quot;$proof/before.json&quot; &quot;$proof/after-restart.json&quot;
+cat &quot;$proof/after-restart.json&quot;; printf '\n'
+</code></pre>
+<p>Expect no output from <code>cmp</code> and the same one record, with the same <code>received_at</code>. Leave the server running for the exercise.</p>
+<p>If Uvicorn can't import the app, check that you're in the project root, <code>server/main.py</code> is in place and the install used <code>.venv/bin/python</code>. If the port is already in use, stop the earlier monitor process in its Terminal window; don't switch to someone else's process or expose the app on another interface. If history is empty after restart, check the printed database path with <code>printf '%s\n' &quot;$db_dir/readings.db&quot;</code> in Terminal 1. Restarting with a new path creates a new database. Don't delete your normal database to test the empty state.</p>
+<h2 id="transfer-exercise-prove-oldest-first">Transfer exercise: Prove oldest first</h2>
+<p>While the same server is still running, predict the order after one more valid reading is saved. Send this sample directly from <strong>Terminal 2</strong> instead of changing the simulator:</p>
+<pre><code class="language-sh">curl -si &quot;$url&quot; -H 'Content-Type: application/json' \
+  -d '{&quot;sensor_id&quot;:&quot;desk&quot;,&quot;temperature_c&quot;:22,&quot;humidity_pct&quot;:48,&quot;pressure_hpa&quot;:1013.25}'
+</code></pre>
+<p>Stop and restart Uvicorn again using the same database. Run <code>curl -fsS &quot;$url&quot;</code> and inspect the array. Then stop Uvicorn.</p>
+<p><strong>Artifact:</strong> Record both accepted temperatures in the order <code>GET</code> returns them after the restart. Include the <code>422</code> status for humidity <code>145</code> and the before-and-after comparison that shows the rejected request added nothing.</p>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>The extra POST returns <code>201</code>. With the lesson's test database, the array contains two records, <code>20.0</code> then <code>22.0</code>. <code>GET</code> sorts by row ID from smallest to largest. The original row still has its original timestamp; restarting did not write it again. The <code>145</code> request did not create a record.</p>
+</details>
+<h2 id="save-the-checkpoint">Save the checkpoint</h2>
+<p>Stage <code>server/main.py</code> and <code>requirements.txt</code> by name. If you changed <code>.gitignore</code>, stage only the relevant ignore rules. Review <code>git diff --cached</code> before committing. Don't stage <code>.venv</code> or any database file.</p>
+<pre><code class="language-sh">git add server/main.py requirements.txt
+git diff --cached
+git commit -m &quot;Collect readings in SQLite&quot;
+git push
+</code></pre>
+
+<nav class="paging"><a href="14.html">← 14 · Simulate the sensor</a><a href="16.html">Next: 16 · Build a dashboard</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

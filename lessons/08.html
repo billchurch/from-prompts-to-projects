@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>08 · Recover a working version | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 08 / 23</p><h1>Recover a working version</h1>
+<div class="actions"><a class="lab" href="../exercises/08/index.html" aria-label="Practice Lesson 08">Practice lab</a></div><p>You already pushed a working dashboard to <code>main</code>. Then a quick tweak breaks the timer—and you commit and push that mistake too. Recover the five-second refresh with <code>git revert</code>, keep your earlier <strong>Read</strong> label intact, and push the fix cleanly to GitHub.</p>
+<p><a href="../exercises/08/index.html">Practice lab</a></p>
+<h2 id="prerequisites-and-starting-state">Prerequisites and starting state</h2>
+<p>Before starting, confirm you are in <code>~/Developer/monitor-practice</code> on branch <code>main</code> with a clean working tree and your working version pushed to your private GitHub repository:</p>
+<pre><code class="language-bash">cd ~/Developer/monitor-practice
+git status
+git log --oneline -n 3
+cat app.js
+</code></pre>
+<p>Expected starting state:</p>
+<ul>
+<li><code>git status</code> reports <code>On branch main</code> and <code>nothing to commit, working tree clean</code>.</li>
+<li><code>app.js</code> sets <code>button.textContent = &quot;Read&quot;;</code>, calls <code>refresh();</code>, and runs <code>setInterval(refresh, 5000);</code>.</li>
+<li>Your latest commit on <code>main</code> is already pushed to <code>origin/main</code>.</li>
+</ul>
+<h2 id="1-create-a-controlled-bad-commit">1. Create a controlled bad commit</h2>
+<p>Use your private practice repository only, not a shared or deployed project. Close any running copy of the practice dashboard before shortening the timer. Introduce one clear mistake and push it to <code>main</code>:</p>
+<ol>
+<li>
+<p>Open <code>app.js</code> in VS Code (or your editor) and change <code>5000</code> to <code>50</code>:</p>
+<pre><code class="language-js">button.textContent = &quot;Read&quot;;
+refresh();
+setInterval(refresh, 50);
+</code></pre>
+</li>
+<li>
+<p>Stage, commit, and push the broken version:</p>
+<pre><code class="language-bash">git add app.js
+git diff --cached
+</code></pre>
+<p>If the staged diff changes only that number, commit and push it:</p>
+<pre><code class="language-bash">git commit -m &quot;Speed up polling&quot;
+git push origin main
+</code></pre>
+</li>
+</ol>
+<p>Now the bad commit is on both your Mac and GitHub. If the push fails, stop and read Git's message. Do not force-push to complete the drill.</p>
+<h2 id="2-inspect-history-before-changing-anything">2. Inspect history before changing anything</h2>
+<p>Never undo a commit blind. Find its short hash and check what it actually changed:</p>
+<pre><code class="language-bash">git log --oneline -n 3
+</code></pre>
+<p>Example output (your hashes will differ):</p>
+<pre><code class="language-text">a9c4e21 (HEAD -&gt; main, origin/main) Speed up polling
+4f2b810 Keep Read label and 5s timer
+1c8d044 Initial Go button and 5s timer
+</code></pre>
+<p>Inspect the top commit with <code>git show</code> (replace <code>a9c4e21</code> with your own hash):</p>
+<pre><code class="language-bash">git show a9c4e21
+</code></pre>
+<p>Example diff inside <code>git show</code>:</p>
+<pre><code class="language-diff"> button.textContent = &quot;Read&quot;;
+ refresh();
+-setInterval(refresh, 5000);
++setInterval(refresh, 50);
+</code></pre>
+<p>This confirms two things: only the timer line changed, and the earlier <strong>Read</strong> commit (<code>4f2b810</code>) is still intact underneath.</p>
+<h2 id="3-undo-the-commit-safely-with-git-revert">3. Undo the commit safely with <code>git revert</code></h2>
+<p>Why not <code>git reset --hard</code>? Moving <code>main</code> backward would leave your branch out of sync with GitHub and could discard local edits. Instead, <code>git revert</code> reads the bad commit's diff backward and creates a <strong>new</strong> commit that reverses it.</p>
+<p>Check that your folder is clean. Replace <code>a9c4e21</code> with the bad commit hash you verified, then run the revert:</p>
+<pre><code class="language-bash">git status
+git revert a9c4e21 --no-edit
+</code></pre>
+<p>(<code>--no-edit</code> accepts Git's default message, <code>Revert &quot;Speed up polling&quot;</code>, without opening a text editor. If you omit <code>--no-edit</code>, save and close the editor to finish the commit.)</p>
+<p>Expected output (with your own hash):</p>
+<pre><code class="language-text">[main 7d3f109] Revert &quot;Speed up polling&quot;
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+</code></pre>
+<h2 id="4-verify-the-recovery-and-push">4. Verify the recovery and push</h2>
+<p>Confirm that the file, diff, and history match what you expect before pushing:</p>
+<pre><code class="language-bash">cat app.js
+git diff HEAD~1 HEAD
+git log --oneline -n 4
+</code></pre>
+<p>What to check:</p>
+<ul>
+<li><code>app.js</code> shows <code>button.textContent = &quot;Read&quot;;</code> and <code>setInterval(refresh, 5000);</code>.</li>
+<li><code>git diff HEAD~1 HEAD</code> shows only one changed line: <code>50</code> goes out and <code>5000</code> comes back.</li>
+<li>The log starts with the revert, then the bad commit. Your earlier working commit is still below them. The <code>-n 4</code> option limits what Git displays; it does not count the total commits.</li>
+<li>If you have a runnable practice page, open it now and watch the last-reading time advance without a click. Otherwise report a source check only.</li>
+</ul>
+<p>Push the revert commit normally—no <code>--force</code> needed:</p>
+<pre><code class="language-bash">git push origin main
+</code></pre>
+<p>Refresh your private repository on GitHub in the browser and verify that <code>Revert &quot;Speed up polling&quot;</code> is the newest commit on <code>main</code>.</p>
+<h2 id="5-delegate-the-inspection-and-revert-to-codex">5. Delegate the inspection and revert to Codex</h2>
+<p>Once you have done a revert by hand, you can delegate the legwork to Codex desktop while keeping approval in your hands. Open <code>~/Developer/monitor-practice</code> in Codex desktop.</p>
+<p><strong>Step 1 — Read-only inspection prompt:</strong></p>
+<blockquote>
+<p>Check <code>git status</code> and <code>git log --oneline -n 5</code> in this folder. Use <code>git show</code> to identify the commit that changed the refresh timer. Show me its hash and the full patch. Do not edit files, revert, or push.</p>
+</blockquote>
+<p><strong>Step 2 — Targeted recovery prompt (only after you verify the hash):</strong></p>
+<blockquote>
+<p>If the working tree is clean, revert commit <code>&lt;HASH&gt;</code> using <code>git revert &lt;HASH&gt; --no-edit</code>. If Git stops with a conflict, report it and wait for me. Do not push. After reverting, show me <code>app.js</code>, <code>git diff HEAD~1 HEAD</code>, and <code>git log --oneline -n 4</code>.</p>
+</blockquote>
+<p>Review every proposed command before approving it. Reject <code>git reset --hard</code> or <code>git push --force</code> on <code>main</code>.</p>
+<h2 id="troubleshooting-and-recovery">Troubleshooting and recovery</h2>
+<ul>
+<li>
+<p><strong>Uncommitted changes:</strong> Inspect <code>git status</code>, <code>git diff</code> and <code>git diff --cached</code>. Stop until you identify the changes and decide how to save your work separately. Do not discard it just to make the command run.</p>
+</li>
+<li>
+<p><strong>Merge conflict during revert (<code>CONFLICT (content): Merge conflict in app.js</code>):</strong> This can happen if a later commit edited the same line. To cancel the in-progress revert, run:</p>
+<pre><code class="language-bash">git revert --abort
+git status
+</code></pre>
+</li>
+<li>
+<p><strong>Editor opened unexpectedly (Vim or Nano):</strong> If you forgot <code>--no-edit</code> and landed in Vim, type <code>:wq</code> and press Return to accept the default commit message.</p>
+</li>
+</ul>
+<h2 id="transfer-exercise">Transfer exercise</h2>
+<ol>
+<li>Complete the <a href="../exercises/08/index.html">Practice lab</a> first.</li>
+<li>In <code>~/Developer/monitor-practice</code>, introduce a second deliberate mistake on <code>main</code>: change <code>button.textContent = &quot;Read&quot;;</code> to <code>button.textContent = &quot;Oops&quot;;</code> while leaving <code>setInterval(refresh, 5000);</code> alone.</li>
+<li>Commit it as <code>&quot;Typo in button label&quot;</code> and push to <code>main</code>.</li>
+<li>Run <code>git rev-list --count HEAD</code> to count the commits reachable from <code>main</code>. Before running <code>git revert</code>, <strong>predict</strong>:
+<ul>
+<li>How much will the count increase after the revert?</li>
+<li>What will <code>button.textContent</code> and <code>setInterval</code> say in <code>app.js</code>?</li>
+</ul>
+</li>
+<li>Run <code>git revert HEAD --no-edit</code>, verify <code>app.js</code> and <code>git log --oneline -n 6</code>, and push to <code>main</code>.</li>
+</ol>
+<p><strong>Artifact:</strong> Save the output of <code>git log --oneline -n 6</code> and <code>cat app.js</code> (for example in your notes, not committed to the repo) showing both revert commits on <code>main</code>, the <strong>Read</strong> label intact, and <code>setInterval(refresh, 5000);</code> restored.</p>
+<h3 id="ask-codex-to-tutor-you">Ask Codex to tutor you</h3>
+<p>Open the course folder (not <code>monitor-practice</code>) in Codex and try:</p>
+<blockquote>
+<p>Read AGENTS.md and lessons/08.md. Tutor me through Lesson 08 one prediction at a time. Ask for my <code>git log --oneline</code> and <code>git show</code> evidence before I run <code>git revert</code>. Don't run commands or give away the answer first.</p>
+</blockquote>
+<h2 id="glossary">Glossary</h2>
+<ul>
+<li><strong>Commit hash:</strong> The ID that identifies a commit. <code>git log --oneline</code> shows an abbreviated form; yours may have more characters than the example.</li>
+<li><strong><code>git revert</code>:</strong> A Git command that creates a new commit reversing the diff of a chosen earlier commit without deleting history.</li>
+<li><strong><code>git reset</code>:</strong> A Git command that moves a branch pointer backward, rewriting local history; unsafe on commits already pushed to a shared branch.</li>
+<li><strong>Force push (<code>git push --force</code>):</strong> Overwriting remote branch history to match a rewritten local branch; avoid on <code>main</code>.</li>
+</ul>
+<details>
+<summary>Answer key — open after you try</summary>
+<ul>
+<li>The revert adds <strong>one</strong> commit. If your count was five before the revert, it is six afterward.</li>
+<li><code>app.js</code> returns to <code>button.textContent = &quot;Read&quot;;</code> and <code>setInterval(refresh, 5000);</code>.</li>
+<li>Earlier commits stay in history, and <code>git push</code> succeeds without <code>--force</code> because the revert commit moves <code>main</code> forward rather than rewriting it.</li>
+</ul>
+</details>
+
+<nav class="paging"><a href="07.html">← 07 · Put it on GitHub</a><a href="09.html">Next: 09 · Start a fresh conversation</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

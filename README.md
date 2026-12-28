@@ -2,6 +2,8 @@
 
 *From ChatGPT to Codex*
 
+[Open the course](https://billchurch.github.io/from-prompts-to-projects/) · [Download the offline lessons and labs](https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip)
+
 Your sketch works. You paste in a replacement to change one button. Now the dashboard looks right, but the sensor readings have stopped. Which lines changed? Can you get the working version back without losing the button?
 
 This course teaches you to answer those questions on your own Mac. You'll build an environmental monitor without buying a board, then take an Arduino project of your own through the same process.
@@ -10,7 +12,7 @@ This course teaches you to answer those questions on your own Mac. You'll build 
 
 Start with [Lesson 01](lessons/01.md). The practice labs run in your browser without Git, an account or hardware. Later lessons show you how to repeat the work on a Mac with your own tools and private repository.
 
-To work offline, download the course ZIP, or choose **Code → Download ZIP** on GitHub. Extract the whole ZIP so the folders stay together. Open `lessons/01.md` in a text editor and `exercises/01/index.html` in a browser. Replace `01` with the lesson number as you go. The ZIP contains the written course and labs, not the videos.
+To work offline, download the course ZIP, or choose **Code → Download ZIP** on GitHub. Extract the whole ZIP so the folders stay together. Open `index.html` in a browser. The ZIP contains the written course and labs. YouTube videos need an internet connection.
 
 For guided practice, open the extracted course folder in Codex. Ask: “Read AGENTS.md. Tutor me through Lesson 01. Ask for my prediction before showing me each result.” Keep your own project in a separate folder.
 
@@ -47,3 +49,7 @@ Each lesson ends with something you can show. You can start in a browser without
 ## Optional hardware extension
 
 Replace the simulator with a physical ESP32. Compare the board's local status page with the dashboard on your Mac. Record what you tested on the device separately from what compiled.
+
+## Updating the site
+
+Edit the lesson Markdown and the outline above. Add only shareable YouTube video IDs to `site/videos.json`, keyed by two-digit lesson number. Run `bun site/build.mjs` and include the generated `index.html` and `lessons/*.html` with your changes. The videos stay on YouTube.

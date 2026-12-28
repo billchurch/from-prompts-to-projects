@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>17 · Build firmware | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 17 / 23</p><h1>Build firmware</h1>
+<div class="actions"><a class="lab" href="../exercises/17/index.html" aria-label="Practice Lesson 17">Practice lab</a></div><p>Compile an Arduino sketch for <code>esp32dev</code> with PlatformIO. The sketch uses simulated values and follows the same readings contract as your Python simulator. The build leaves you with a file on your Mac, not a running ESP32.</p>
+<p><a href="../exercises/17/index.html">Practice lab</a> — use it from the course site or an extracted copy of the ZIP. You don't need an account, a board, or PlatformIO for the browser exercise.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li>Use <code>~/Developer/environment-monitor</code> from Lesson 16. Start with the dashboard checkpoint committed on <code>main</code>, your private GitHub <code>origin</code> configured, and a clean working tree.</li>
+<li>In VS Code, open <strong>Extensions</strong> and install <strong>PlatformIO IDE</strong> (<code>platformio.platformio-ide</code>) if you don't already have it. Let it finish setting up PlatformIO Core. The first ESP32 build can download the compiler and Arduino framework, so use an Internet connection. You don't need to sign into a PlatformIO account.</li>
+<li>In the PlatformIO sidebar, open <strong>Quick Access → Miscellaneous → PlatformIO Core CLI</strong>. Run <code>pio --version</code> in that terminal. If <code>pio</code> isn't found in a normal Terminal tab, use the Core CLI rather than installing another copy.</li>
+<li>Leave the board unplugged. You can stop FastAPI and the Python simulator with <code>Ctrl+C</code> in their respective tabs. They are not build inputs. Don't create <code>firmware/include/secrets.h</code> for this lesson.</li>
+</ul>
+<h2 id="1-ask-codex-to-add-the-firmware">1. Ask Codex to add the firmware</h2>
+<p>Open the project folder in Codex desktop. Paste this prompt:</p>
+<blockquote>
+<p>Read AGENTS.md, README.md, and server/main.py. Add firmware/platformio.ini with environment esp32dev, platform espressif32, board esp32dev, and framework arduino. Add firmware/src/main.cpp with Arduino setup() and loop(). Use the Arduino ESP32 WiFi, HTTPClient, and WebServer libraries; add no sensor libraries. Keep the server, simulator, and dashboard unchanged.</p>
+<p>Use a fixed simulated reading: sensor_id desk-esp32, temperature_c 20, humidity_pct 45, pressure_hpa 1013.25. When configured and connected to Wi-Fi, POST it as application/json to the configured /readings URL about every five seconds. Treat HTTP 201 as accepted, keep other HTTP codes and connection errors distinct, and let the API supply received_at. Use millis() rather than a five-second blocking delay. On the board, serve GET / on port 80 and show that the source is simulated, the values, and the last POST result, initially “not attempted.” Service the status page in loop() between sends.</p>
+<p>Put blank WIFI_SSID, WIFI_PASSWORD, and READINGS_URL constants in firmware/include/secrets.example.h. Use firmware/include/secrets.h if it exists; otherwise include the blank example. Compile the same networking code either way, but skip networking at runtime if the SSID or URL is blank. Ignore /firmware/include/secrets.h and /firmware/.pio/ in the root .gitignore. Do not create real settings, print credentials, build, upload, open a serial port, commit, or push. Tell me what files to inspect and give me the build-only command.</p>
+</blockquote>
+<h2 id="2-inspect-the-four-files">2. Inspect the four files</h2>
+<p>From your project root, run:</p>
+<pre><code class="language-bash">cd ~/Developer/environment-monitor
+git status --short
+git diff -- .gitignore
+git check-ignore firmware/include/secrets.h firmware/.pio/build/
+</code></pre>
+<p><code>git check-ignore</code> should print both paths. Open the new files in VS Code; they won't appear in <code>git diff</code> until staged.</p>
+<ol>
+<li>
+<p><strong><code>firmware/platformio.ini</code>:</strong> Check the environment, board, and framework:</p>
+<pre><code class="language-ini">[env:esp32dev]
+platform = espressif32
+board = esp32dev
+framework = arduino
+</code></pre>
+</li>
+<li>
+<p><strong><code>firmware/include/secrets.example.h</code>:</strong> Check that it defines three blank strings and no real network settings:</p>
+<pre><code class="language-cpp">#pragma once
+constexpr char WIFI_SSID[] = &quot;&quot;;
+constexpr char WIFI_PASSWORD[] = &quot;&quot;;
+constexpr char READINGS_URL[] = &quot;&quot;;
+</code></pre>
+</li>
+<li>
+<p><strong><code>firmware/src/main.cpp</code>:</strong> Check that the private header is optional and the fallback is the blank example:</p>
+<pre><code class="language-cpp">#if __has_include(&quot;secrets.h&quot;)
+#include &quot;secrets.h&quot;
+#else
+#include &quot;secrets.example.h&quot;
+#endif
+</code></pre>
+<p>Check that blank settings prevent networking at runtime without removing the networking code from the build. Compare the POST body below with your API contract. There should be no <code>received_at</code> in the payload. Check that the board page shows the last POST result without exposing passwords or URLs. The board's <code>/</code> route is separate from the dashboard served at <code>/</code> on your Mac.</p>
+<pre><code class="language-json">{
+  &quot;sensor_id&quot;: &quot;desk-esp32&quot;,
+  &quot;temperature_c&quot;: 20,
+  &quot;humidity_pct&quot;: 45,
+  &quot;pressure_hpa&quot;: 1013.25
+}
+</code></pre>
+</li>
+<li>
+<p><strong><code>.gitignore</code>:</strong> Confirm the private header and build directory are ignored but the blank example is not. <code>git check-ignore firmware/include/secrets.example.h</code> should print nothing (exit status 1 means the path isn't ignored).</p>
+</li>
+</ol>
+<h2 id="3-build-dont-upload">3. Build, don't upload</h2>
+<p>In <strong>PlatformIO Core CLI</strong>, run:</p>
+<pre><code class="language-bash">cd ~/Developer/environment-monitor
+pio run -d firmware -e esp32dev
+</code></pre>
+<p><code>-d firmware</code> selects the project directory and <code>-e esp32dev</code> selects the environment. With no upload target, this command builds the image on your Mac. Look for <code>Processing esp32dev</code> and a final <code>[SUCCESS]</code> in this run. Only then check the binary:</p>
+<pre><code class="language-bash">ls -lh firmware/.pio/build/esp32dev/firmware.bin
+</code></pre>
+<p>An older build can leave a binary behind. File existence alone is not proof that the latest build succeeded. Keep the final result and the file path together.</p>
+<table>
+<thead>
+<tr><th>If you see…</th><th>Do this</th></tr>
+</thead>
+<tbody>
+<tr><td><code>pio: command not found</code></td><td>Use PlatformIO Core CLI in VS Code; confirm <code>pio --version</code> there.</td></tr>
+<tr><td><code>NotPlatformIOProjectError</code></td><td>Run from <code>~/Developer/environment-monitor</code> and check that <code>firmware/platformio.ini</code> exists. Don't create a second project with the wizard.</td></tr>
+<tr><td>A framework download error</td><td>Read which package failed, restore the connection if needed, and rerun the same build command.</td></tr>
+<tr><td><code>secrets.h: No such file or directory</code></td><td>Make the include conditional as shown above. Do not create a password file to get a clean build.</td></tr>
+<tr><td>A compiler error reported in <code>src/main.cpp</code></td><td>Give Codex the first error with its file and line. Ask for the smallest fix that keeps the interface intact. Inspect the change and rerun the same command.</td></tr>
+</tbody>
+</table>
+<h2 id="4-state-what-passed-then-save-it">4. State what passed, then save it</h2>
+<p>A successful build means PlatformIO compiled and linked the sketch for the selected target and wrote a firmware image. It <strong>does not</strong> prove that the board boots, connects to Wi-Fi, serves its page, or gets a <code>201</code> response. It says nothing about real sensor readings.</p>
+<p>On a real ESP32, <code>127.0.0.1</code> refers to the ESP32, not your Mac. A board cannot reach the Mac API at the loopback address used in Lesson 16. Leave the Mac server on loopback today. Changing network access or uploading firmware belongs to the separate hardware extension; don't expose the server to the Internet.</p>
+<p>With a successful build and no unrelated edits staged, save the source checkpoint:</p>
+<pre><code class="language-bash">git add .gitignore firmware/platformio.ini firmware/src/main.cpp firmware/include/secrets.example.h
+git diff --cached
+</code></pre>
+<p>Confirm the staged diff contains just the four files above, with no private header or binary. Then commit and push to your private origin:</p>
+<pre><code class="language-bash">git commit -m &quot;Add ESP32 firmware build&quot;
+git push origin main
+</code></pre>
+<h2 id="transfer-exercise-keep-a-build-receipt">Transfer exercise: Keep a build receipt</h2>
+<p>Predict what the dashboard would show 20 seconds after the Python simulator stops posting, if the only thing you do in the meantime is build the firmware. Don't start the board or change the server binding to check your prediction.</p>
+<p><strong>Artifact:</strong> With no board attached and no private header, capture the <code>Processing esp32dev</code> and final result from your own build. Record the path to <code>firmware.bin</code> if the build passed. Add a line for what you did not test and another for the dashboard prediction.</p>
+<blockquote>
+<p>Tutoring prompt: Read AGENTS.md and lessons/17.md in the course folder. Ask me to predict the result of each check. Don't run anything or give me the answer first. Ask which evidence is from the compiler and which would require a board.</p>
+</blockquote>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>A successful run for <code>esp32dev</code> ends with <code>[SUCCESS]</code> and produces <code>firmware/.pio/build/esp32dev/firmware.bin</code>. Record board boot, Wi-Fi, POSTs, the local board page, and real sensor accuracy as <strong>not tested</strong>. If your build failed, record that outcome and the first error instead of treating a left-over binary as a pass.</p>
+<p>With no board posting and the Python simulator stopped, the dashboard keeps the last stored reading and shows <strong>Stale</strong> after the 15-second cutoff and the next poll. If the database never held a reading, it remains empty. A build writes files on your Mac; it doesn't send readings.</p>
+</details>
+
+<nav class="paging"><a href="16.html">← 16 · Build a dashboard</a><a href="18.html">Next: 18 · Try a change on a branch</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

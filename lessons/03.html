@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03 · Set up a Mac | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 03 / 23</p><h1>Set up a Mac</h1>
+<div class="actions"><a class="lab" href="../exercises/03/index.html" aria-label="Practice Lesson 03">Practice lab</a></div><p><code>command -v git</code> prints <code>/usr/bin/git</code>. Then <code>git --version</code> opens an installer. Is Git ready? Check what actually runs before installing anything else. Review each prompt and decide whether to proceed.</p>
+<h2 id="start-here">Start here</h2>
+<ul>
+<li>The live walkthrough uses an Apple silicon Mac with a macOS version that both <a href="https://help.openai.com/en/articles/9275200-downloading-the-chatgpt-macos-app">OpenAI</a> and <a href="https://docs.brew.sh/Installation#macos-requirements">Homebrew</a> support. Open <strong>Apple menu → About This Mac</strong> and note the chip and macOS version. If your Mac does not meet the requirements or you cannot install software on it, do the browser lab and note what blocks the live setup. Do not bypass device policies.</li>
+<li>You need internet access for downloads. The initial Homebrew setup may require a local Mac administrator. You do not need an Arduino, a GitHub account, or an API key. The course uses a ChatGPT Plus account for Codex; sign-in comes in Lesson 04.</li>
+<li>Start in any Terminal directory. No repository or project folder is required. For a no-install rehearsal, open the <a href="../exercises/03/index.html">Practice lab</a> from the course site or an extracted copy of the <a href="../index.html#start-in-a-browser">course ZIP</a>.</li>
+</ul>
+<h2 id="1-check-before-installing">1. Check before installing</h2>
+<p>Open <strong>Terminal</strong> with Spotlight. Run these commands one at a time. Write down the result of each.</p>
+<pre><code class="language-bash">xcode-select -p
+git --version
+brew --version
+gh --version
+python3 --version
+</code></pre>
+<p>A working tool prints a version. <code>xcode-select -p</code> instead prints the active developer tools path, or reports that no path is set. <code>git --version</code> can trigger a macOS installation dialog on a fresh Mac. If you are only checking, cancel it and mark <strong>Git not verified</strong>. A path from <code>command -v git</code> is not a substitute for the version check. If <code>brew</code> or <code>gh</code> is not found, check the relevant steps below. A tool can already be installed but missing from the shell's search path.</p>
+<p>In <strong>Finder → Applications</strong>, look for Visual Studio Code and the ChatGPT desktop app that includes Codex. Open apps you already have to check them. If a tool already works, skip its installation. You do not need to match an example version number.</p>
+<h2 id="2-get-git-through-apple-if-needed">2. Get Git through Apple, if needed</h2>
+<p>If <code>git --version</code> already printed a version, keep that Git. If it offered Apple's Command Line Tools, you can start the same system installation explicitly:</p>
+<pre><code class="language-bash">xcode-select --install
+</code></pre>
+<p>Follow <a href="https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/">Apple's instructions</a> and review the macOS dialog and license before accepting. This package includes Git; you do not need the full Xcode app or a second Git installation. See <a href="https://git-scm.com/install/mac">Git's macOS installation page</a> for the same method.</p>
+<p>When the installer finishes, run <code>xcode-select -p</code> and <code>git --version</code> again. If the installer says the tools are already installed but Git still fails, read the error first. Apple recommends checking <strong>System Settings → General → Software Update</strong> for developer tool updates after a macOS upgrade. Do not remove an existing toolchain to clear an unexplained error.</p>
+<h2 id="3-set-up-homebrew-if-needed">3. Set up Homebrew, if needed</h2>
+<p>If <code>brew --version</code> was not found, try <code>/opt/homebrew/bin/brew --version</code> on your Apple silicon Mac. If this prints a version, skip the installer and set up <code>PATH</code> as described below.</p>
+<ol>
+<li>
+<p>Open <a href="https://brew.sh/">brew.sh</a> yourself. Copy the current <strong>Install Homebrew</strong> command from that page, not from a chat or a search ad. It downloads and runs an installer script. Read the <a href="https://docs.brew.sh/Installation">official installation notes</a> if you are unsure what the command does.</p>
+</li>
+<li>
+<p>Paste the command in Terminal. Review the proposed files and directories before confirming. On Apple silicon the default install location is <code>/opt/homebrew</code>. If the official installer you started asks for administrator access, decide whether to grant it. Terminal may not echo characters as you type your Mac password. Enter it only into the expected local prompt; never put it in a chat or paste it into a command.</p>
+</li>
+<li>
+<p>Follow the installer's <strong>Next steps</strong> to set up <code>PATH</code>, the list of places your shell searches for commands. Use the commands printed for your Mac and shell, including the step that saves the configuration for new Terminal windows. If the install is already at <code>/opt/homebrew</code> but you missed the steps, <a href="https://docs.brew.sh/Installation#post-installation-steps">Homebrew's post-install guide</a> explains <code>brew shellenv</code>. For the default macOS <code>zsh</code> login shell, put this line in <code>~/.zprofile</code> once, if it is not already there:</p>
+<pre><code class="language-bash">eval &quot;$(/opt/homebrew/bin/brew shellenv)&quot;
+</code></pre>
+</li>
+<li>
+<p>Open a new Terminal window. Run <code>command -v brew</code> and <code>brew --version</code>. If the full path still runs but the short name does not, review the shell setup rather than reinstalling. If neither runs and you did not finish the install, return to the official instructions and the last error.</p>
+</li>
+</ol>
+<h2 id="4-install-github-cli">4. Install GitHub CLI</h2>
+<p>Homebrew is ready when <code>brew --version</code> runs by name. Use the package name shown on the <a href="https://cli.github.com/">official GitHub CLI page</a>:</p>
+<pre><code class="language-bash">brew install gh
+gh --version
+</code></pre>
+<p>Skip the install if your version check already worked. If Homebrew shows new dependencies, read the list; dependencies are other packages <code>gh</code> needs. If an install fails, read its error before retrying. Do not add <code>sudo</code> to a routine <code>brew install</code>. A <code>gh</code> version proves the local command runs, not that it is signed in. Leave <code>gh auth login</code> for Lesson 07.</p>
+<h2 id="5-check-python-for-lessons-14-and-15">5. Check Python for Lessons 14 and 15</h2>
+<p>Use Python <strong>3.11 or newer</strong> with <code>venv</code>. The <a href="https://pypi.org/project/fastapi/">FastAPI</a> and <a href="https://pypi.org/project/uvicorn/">Uvicorn</a> versions used by the unpinned install in Lesson 15 require at least 3.11. If <code>python3 --version</code> was missing or too old, install the default <a href="https://docs.brew.sh/Language-Runtimes-and-Packages#python">Homebrew Python</a>:</p>
+<pre><code class="language-bash">brew install python
+</code></pre>
+<p>In a new Terminal window, run:</p>
+<pre><code class="language-bash">python3 --version
+python3 -m venv --help
+</code></pre>
+<p>A suitable version and a usage message from <code>venv</code> confirm Python is ready for the later setup. If the version is still too old, run <code>command -v python3</code> to see which interpreter your shell found and check Homebrew's <code>PATH</code> setup. Keep the macOS Python in place. Do not install FastAPI or Uvicorn yet; Lesson 15 creates a project environment for those packages.</p>
+<h2 id="6-open-the-desktop-apps">6. Open the desktop apps</h2>
+<ol>
+<li><strong>Visual Studio Code:</strong> Follow <a href="https://code.visualstudio.com/docs/setup/mac">Microsoft's macOS guide</a>. Open the downloaded disk image, drag Visual Studio Code to <strong>Applications</strong>, then launch it from there. If macOS asks you to confirm an app downloaded from the internet, verify that it is the app you downloaded from Microsoft before opening. Check <strong>Code → About Visual Studio Code</strong> for its version. You do not need the <code>code</code> command or any extensions today.</li>
+<li><strong>Codex:</strong> Follow <a href="https://learn.chatgpt.com/docs/app#getting-started">OpenAI's desktop quickstart</a> and download the macOS app from <a href="https://chatgpt.com/download/">OpenAI</a>. The current ChatGPT desktop app includes Codex. Install the Apple silicon build in Applications and launch it. Stop at sign-in, or at the app window if you are already signed in. Do not install the separate Codex CLI or make an API key for this course. If macOS blocks either app or reports an incompatible download, recheck the official source and requirements instead of disabling Gatekeeper.</li>
+</ol>
+<h2 id="exercise-make-a-setup-note">Exercise: Make a setup note</h2>
+<p>Open the lab and predict what each command or prompt proves. Then, if you can, repeat the checks on your Mac in a fresh Terminal. Record <strong>confirmed</strong>, <strong>missing</strong>, or <strong>blocked</strong> for each tool. Add the version or the exact short error message. If you used the lab only, mark the results as simulated rather than installed.</p>
+<p><strong>Artifact:</strong> A short setup note with your chip and macOS version; the results for <code>git</code>, <code>brew</code>, <code>gh</code>, and <code>python3</code>; whether each app opened; and one example of a prompt you would accept or decline, with your reason. Keep passwords, tokens, account details, and unrelated output out of the note.</p>
+<p><strong>Optional tutor prompt:</strong></p>
+<blockquote>
+<p>Read this non-sensitive version-check output. Tell me what it proves and what it does not. Suggest one read-only check at a time. Do not run any commands, install anything, or ask for credentials.</p>
+</blockquote>
+<details>
+<summary>Answer key — open after you try</summary>
+<ul>
+<li>A Git path with an installer prompt is <strong>not verified</strong>. If you choose to install Apple's tools, rerun <code>git --version</code>. An actual version confirms Git runs.</li>
+<li>If <code>/opt/homebrew/bin/brew --version</code> works but <code>brew --version</code> does not, Homebrew is installed. Check <code>PATH</code>, follow the official shell setup, and verify from a new window.</li>
+<li><code>gh --version</code> confirms the command runs locally. It tells you nothing about GitHub login. An open ChatGPT app window confirms the app launched, not that Codex has access to any folder.</li>
+<li>An unexpected prompt from an installer you did not start is a reason to stop. You can continue with <a href="04.html">Lesson 04</a> after you verify the desktop app opens.</li>
+</ul>
+</details>
+
+<nav class="paging"><a href="02.html">← 02 · Git, GitHub and Codex</a><a href="04.html">Next: 04 · Meet Codex desktop</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

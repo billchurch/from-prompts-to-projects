@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06 · Save a working version | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 06 / 23</p><h1>Save a working version</h1>
+<div class="actions"><a class="lab" href="../exercises/06/index.html" aria-label="Practice Lesson 06">Practice lab</a></div><p>Save a working version of <code>app.js</code> before you paste a replacement. Then use Git to spot a change you didn't ask for, repair it, and save only the change you wanted.</p>
+<p><a href="../exercises/06/index.html">Practice lab</a></p>
+<h2 id="prerequisites-and-starting-state">Prerequisites and starting state</h2>
+<p>You finished Lesson 05 with a Git repository initialized in <code>~/Developer/monitor-practice</code> on branch <code>main</code>.</p>
+<p>Confirm your starting state in Terminal:</p>
+<pre><code class="language-bash">cd ~/Developer/monitor-practice
+git status
+</code></pre>
+<p>Expected result:</p>
+<ul>
+<li><code>On branch main</code></li>
+<li><code>No commits yet</code></li>
+<li><code>Untracked files:</code> lists <code>.gitignore</code> and <code>app.js</code>. The ignored <code>debug.log</code> and <code>.DS_Store</code> should not appear there.</li>
+</ul>
+<p>Inspect <code>app.js</code>:</p>
+<pre><code class="language-js">button.textContent = &quot;Go&quot;;
+refresh();
+setInterval(refresh, 5000);
+</code></pre>
+<p>If the practice file doesn't match, save the three lines above before continuing. This snippet stands in for the dashboard logic; it isn't a runnable web page.</p>
+<h2 id="step-1-save-the-working-baseline">Step 1: Save the working baseline</h2>
+<p>Git doesn't include untracked files in <code>git diff</code>. Save this working snapshot (a <strong>commit</strong>) so you can compare later edits with it.</p>
+<p>Stage the code and the ignore rules by name:</p>
+<pre><code class="language-bash">git add app.js .gitignore
+git status
+git diff --staged
+</code></pre>
+<p>Expect <code>.gitignore</code> and <code>app.js</code> under <code>Changes to be committed</code>. Review both files in the staged diff before you commit them.</p>
+<p>If you haven't set a Git author name and email, set them for this repository before committing. Substitute your own values:</p>
+<pre><code class="language-bash">git config user.name &quot;Your Name&quot;
+git config user.email &quot;YOUR-COMMIT-EMAIL&quot;
+</code></pre>
+<p>Git records that name and email in each commit. To keep your personal email out of the history you'll publish, use the <code>noreply</code> address from <a href="https://github.com/settings/emails">GitHub email settings</a>. Set it <strong>before the first commit</strong>, even if Git already has an email configured. If you need an account to get that address, follow <a href="07.html#what-you-need">Lesson 07's account instructions</a> first.</p>
+<p>Commit the staged snapshot:</p>
+<pre><code class="language-bash">git commit -m &quot;Save working Go dashboard&quot;
+</code></pre>
+<p>Verify the commit and clean state:</p>
+<pre><code class="language-bash">git log --oneline
+git status
+</code></pre>
+<p>Expected result:</p>
+<ul>
+<li><code>git log --oneline</code> prints one commit (your short commit ID will differ from the example) with <code>Save working Go dashboard</code>.</li>
+<li><code>git status</code> prints <code>nothing to commit, working tree clean</code>.</li>
+</ul>
+<h2 id="step-2-paste-the-replacement-and-inspect-git-diff">Step 2: Paste the replacement and inspect <code>git diff</code></h2>
+<p>Open <code>~/Developer/monitor-practice/app.js</code> in VS Code and replace its contents with this snippet (the broken replacement from Lesson 02):</p>
+<pre><code class="language-js">button.textContent = &quot;Read&quot;;
+refresh();
+</code></pre>
+<p>Save the file in VS Code, then check what changed in Terminal:</p>
+<pre><code class="language-bash">git status
+git diff
+</code></pre>
+<p>Example <code>git diff</code> output:</p>
+<pre><code class="language-diff">diff --git a/app.js b/app.js
+index b426f73..3758ade 100644
+--- a/app.js
++++ b/app.js
+@@ -1,3 +1,2 @@
+-button.textContent = &quot;Go&quot;;
++button.textContent = &quot;Read&quot;;
+ refresh();
+-setInterval(refresh, 5000);
+</code></pre>
+<p>Read the left margin:</p>
+<ul>
+<li><code>-</code> marks a line in the earlier version but not the later one.</li>
+<li><code>+</code> marks a line in the later version but not the earlier one.</li>
+<li>A leading space (<code> refresh();</code>) marks an unchanged line.</li>
+</ul>
+<p>Plain <code>git diff</code> compares the working file with the staging area. Since you haven't staged anything since the commit, the staging area still matches the <strong>Go</strong> commit. The replacement changed <code>&quot;Go&quot;</code> to <code>&quot;Read&quot;</code> as requested and deleted <code>setInterval(refresh, 5000);</code>.</p>
+<h2 id="step-3-repair-appjs-and-inspect-the-diff-again">Step 3: Repair <code>app.js</code> and inspect the diff again</h2>
+<p>You can restore the timer line directly in VS Code, or delegate the edit to Codex desktop.</p>
+<h3 id="delegating-to-codex-desktop">Delegating to Codex desktop</h3>
+<p>Open <code>~/Developer/monitor-practice</code> in Codex desktop and send this prompt:</p>
+<blockquote>
+<p>In <code>app.js</code>, restore <code>setInterval(refresh, 5000);</code> while keeping <code>button.textContent = &quot;Read&quot;;</code>. Do not change any other lines. Run <code>git diff</code> and show me the result without committing.</p>
+</blockquote>
+<p>Inspect the diff Codex shows—or run <code>git diff</code> yourself in Terminal:</p>
+<pre><code class="language-bash">git diff
+</code></pre>
+<p>Expected <code>git diff</code> output:</p>
+<pre><code class="language-diff">-button.textContent = &quot;Go&quot;;
++button.textContent = &quot;Read&quot;;
+ refresh();
+ setInterval(refresh, 5000);
+</code></pre>
+<p>Only the button label changed. Both <code>refresh();</code> and <code>setInterval(refresh, 5000);</code> are unchanged context lines. Run <code>git status --short</code> too: expect <code> M app.js</code> and no other changed files. If you see extra changes, inspect them before staging anything.</p>
+<h2 id="step-4-compare-working-copy-staged-changes-and-commits">Step 4: Compare working copy, staged changes, and commits</h2>
+<p>Stage the repaired file:</p>
+<pre><code class="language-bash">git add app.js
+</code></pre>
+<p>Now run both diff commands and notice the difference:</p>
+<pre><code class="language-bash">git diff
+git diff --staged
+</code></pre>
+<table>
+<thead>
+<tr><th>Command</th><th>What it compares</th><th>What you see right now</th></tr>
+</thead>
+<tbody>
+<tr><td><code>git diff</code></td><td>Working copy vs. staging area</td><td>Nothing (they match)</td></tr>
+<tr><td><code>git diff --staged</code></td><td>Staging area vs. latest commit</td><td><code>-Go</code> and <code>+Read</code> only</td></tr>
+</tbody>
+</table>
+<p>Commit the staged change:</p>
+<pre><code class="language-bash">git commit -m &quot;Rename Go button to Read&quot;
+</code></pre>
+<h2 id="verification-and-recovery">Verification and recovery</h2>
+<p>Check your final state for Lesson 06:</p>
+<pre><code class="language-bash">git status
+git log --oneline
+cat app.js
+</code></pre>
+<p>Expected result:</p>
+<ul>
+<li><code>git status</code> prints <code>On branch main</code> and <code>nothing to commit, working tree clean</code>.</li>
+<li><code>git log --oneline</code> shows two commits: <code>Rename Go button to Read</code> on top of <code>Save working Go dashboard</code>.</li>
+<li><code>cat app.js</code> shows <code>&quot;Read&quot;</code>, <code>refresh();</code>, and <code>setInterval(refresh, 5000);</code>.</li>
+</ul>
+<h3 id="recovery-if-something-went-wrong">Recovery if something went wrong</h3>
+<ul>
+<li><strong>You staged <code>app.js</code> while the timer was still missing:</strong> Run <code>git restore --staged app.js</code> to unstage it (your file on disk stays untouched), fix <code>app.js</code>, verify <code>git diff</code>, then run <code>git add app.js</code> again.</li>
+<li><strong>You want to discard only unstaged edits in <code>app.js</code>:</strong> After checking that those edits are expendable, run <code>git restore app.js</code>. This restores the staged copy, which might differ from the last commit.</li>
+<li><strong>You accidentally committed <code>app.js</code> without the timer:</strong> Restore the timer line in <code>app.js</code>, check <code>git diff</code>, stage it, and make a follow-up commit <code>&quot;Restore five-second refresh timer&quot;</code>. (In Lesson 08 you will learn <code>git revert</code>.)</li>
+</ul>
+<h2 id="hands-on-exercise-edit-after-staging">Hands-on exercise: Edit after staging</h2>
+<p>Before moving on, test how staging behaves when you edit a file twice (without committing the test labels):</p>
+<ol>
+<li>In <code>app.js</code>, change <code>&quot;Read&quot;</code> to <code>&quot;Check&quot;</code> and save.</li>
+<li>Run <code>git add app.js</code>.</li>
+<li>In <code>app.js</code>, change <code>&quot;Check&quot;</code> to <code>&quot;Measure&quot;</code> and save. Do <strong>not</strong> run <code>git add</code> again.</li>
+<li>Predict what <code>git status</code>, <code>git diff</code>, and <code>git diff --staged</code> will show, then run all three commands to check.</li>
+<li>Reset your test edit cleanly so <code>monitor-practice</code> stays on <code>&quot;Read&quot;</code> + timer for Lesson 07:</li>
+</ol>
+<pre><code class="language-bash">git restore --staged app.js
+git restore app.js
+git status
+</code></pre>
+<p><strong>Artifact:</strong> Record the exact output of <code>git diff --staged</code> and <code>git diff</code> from step 4, plus one sentence explaining why <code>app.js</code> appeared twice in <code>git status</code>. Confirm your repo ends with <code>&quot;Read&quot;</code> and the timer committed on <code>main</code>.</p>
+<h3 id="ask-codex-to-tutor-you">Ask Codex to tutor you</h3>
+<p>Open the course folder in Codex desktop and try:</p>
+<blockquote>
+<p>Read lessons/06.md. Quiz me on the difference between <code>git diff</code> and <code>git diff --staged</code> one scenario at a time. Ask for my prediction before explaining.</p>
+</blockquote>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>In step 4:</p>
+<ul>
+<li><strong><code>git status</code></strong> lists <code>app.js</code> twice: once under <code>Changes to be committed</code> (the staged <code>&quot;Check&quot;</code> version) and once under <code>Changes not staged for commit</code> (the newer <code>&quot;Measure&quot;</code> edit in your working folder).</li>
+<li><strong><code>git diff --staged</code></strong> shows <code>-button.textContent = &quot;Read&quot;;</code> and <code>+button.textContent = &quot;Check&quot;;</code>.</li>
+<li><strong><code>git diff</code></strong> shows <code>-button.textContent = &quot;Check&quot;;</code> and <code>+button.textContent = &quot;Measure&quot;;</code>.</li>
+</ul>
+<p><code>git add</code> copies the file's contents into the staging area at the moment you run it. Editing and saving the file again updates only the working copy, leaving the staged snapshot untouched until you run <code>git add</code> again.</p>
+</details>
+
+<nav class="paging"><a href="05.html">← 05 · Start a repository</a><a href="07.html">Next: 07 · Put it on GitHub</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

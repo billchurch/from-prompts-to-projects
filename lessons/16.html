@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>16 · Build a dashboard | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 16 / 23</p><h1>Build a dashboard</h1>
+<div class="actions"><a class="lab" href="../exercises/16/index.html" aria-label="Practice Lesson 16">Practice lab</a></div><p>Your FastAPI server already saves readings to SQLite and returns them from <code>GET /readings</code>. Now build a browser dashboard that shows current and historical readings in Celsius and distinguishes empty, live, and stale states without hardware.</p>
+<h2 id="start-in-your-browser">Start in your browser</h2>
+<p><a href="../exercises/16/index.html">Practice lab</a> — open it from the course site or from an extracted copy of the course ZIP. If GitHub shows raw HTML, use the <a href="../index.html#start-in-a-browser">ZIP instructions</a>.</p>
+<p>Complete the practice lab first. It tests how you read API responses, timestamps, and stale-state logic before you ask Codex to build the real files.</p>
+<h2 id="prerequisites-and-starting-state">Prerequisites and starting state</h2>
+<p>You need your <code>~/Developer/environment-monitor</code> repository from Lesson 15:</p>
+<ul>
+<li><code>server/main.py</code> exposes FastAPI <code>app</code>, accepts <code>POST /readings</code> (<code>201 Created</code>), and returns <code>GET /readings</code> as an oldest-first JSON array where each record includes <code>received_at</code> in UTC ISO 8601 format (for example, <code>2026-05-01T14:05:10Z</code> or <code>+00:00</code>).</li>
+<li><code>simulator.py</code> at the repository root supports <code>--once</code> and a default five-second loop.</li>
+<li>Python virtual environment <code>.venv/</code> is created and ignored in <code>.gitignore</code>, along with <code>readings.db</code>.</li>
+<li>Your repository is connected to your private GitHub <code>origin</code> on branch <code>main</code> with a clean working tree (<code>git status</code> reports nothing to commit).</li>
+</ul>
+<h2 id="dashboard-contract">Dashboard contract</h2>
+<p>Keep this lesson focused on one clear scope:</p>
+<ul>
+<li><strong>Served from FastAPI:</strong> <code>server/main.py</code> serves <code>web/index.html</code> at <code>/</code> and <code>web/app.js</code> (plus optional CSS) from <code>web/</code> on <code>http://127.0.0.1:8000/</code>.</li>
+<li><strong>Celsius only:</strong> Store and display Celsius (<code>°C</code>). Do not add a Fahrenheit toggle yet; you will add that on a branch in Lesson 18.</li>
+<li><strong>Three honest states:</strong>
+<ol>
+<li><strong>Empty:</strong> When <code>GET /readings</code> returns <code>[]</code>, show a clear waiting message (for example, <code>Waiting for first reading</code>). Never display <code>0 °C</code>, <code>0%</code>, or <code>0 hPa</code> for missing data.</li>
+<li><strong>Live:</strong> When the latest reading's <code>received_at</code> is 15 seconds old or less, show <code>Live</code>, the current reading (<code>sensor_id</code>, temperature in <code>°C</code>, humidity in <code>%</code>, pressure in <code>hPa</code>, and <code>received_at</code>), and the history table.</li>
+<li><strong>Stale:</strong> When more than 15 seconds have passed since the latest reading's <code>received_at</code>, show <code>Stale</code> (with how old the reading is) while keeping the last known reading and history visible.</li>
+</ol>
+</li>
+<li><strong>Automatic refresh:</strong> Poll <code>GET /readings</code> every 2 seconds so the screen updates and transitions to <code>Stale</code> without a manual reload.</li>
+</ul>
+<h2 id="step-1-delegate-the-dashboard-to-codex">Step 1: Delegate the dashboard to Codex</h2>
+<p>Open <code>~/Developer/environment-monitor</code> in Codex desktop. Start a fresh thread and paste this prompt:</p>
+<blockquote>
+<p>Read AGENTS.md, README.md, and server/main.py. Add a plain HTML and JavaScript dashboard in web/index.html and web/app.js, and serve it at / from server/main.py (no external CDN libraries or Node build tools). Fetch GET /readings every 2 seconds. Remember GET /readings returns records oldest-first with received_at in UTC ISO 8601. Show:</p>
+<ol>
+<li>A clear empty state when no readings exist (never show 0 for missing values).</li>
+<li>The latest reading in Celsius only (temperature_c, humidity_pct, pressure_hpa, sensor_id, received_at) and a history list.</li>
+<li>A Live status when the latest reading is 15 seconds old or newer, and a Stale status after 15 seconds while keeping the last reading visible.
+If a fetch fails, show a connection error rather than claiming the database is empty. Keep any last reading visible with its timestamp. Do not add a Fahrenheit option or change either readings endpoint. Show git status and git diff when finished. Do not commit or push.</li>
+</ol>
+</blockquote>
+<h2 id="step-2-inspect-the-diff-before-running">Step 2: Inspect the diff before running</h2>
+<p>Review what Codex changed before you start the server. Run <code>git status --short</code> and <code>git diff -- server/main.py</code>. Git's normal diff does not show new, untracked files; open <code>web/index.html</code> and <code>web/app.js</code> in VS Code to inspect them.</p>
+<ol>
+<li>In <code>server/main.py</code>, confirm <code>POST /readings</code> and <code>GET /readings</code> still follow the Lesson 15 contract. Only the <code>/</code> route and static file mounting for <code>web/</code> should be new.</li>
+<li>In <code>web/app.js</code>, confirm three details:
+<ul>
+<li>Empty array check (<code>readings.length === 0</code>) renders the empty state instead of crashing or printing zeros.</li>
+<li>Latest reading uses the <strong>last</strong> element (<code>readings[readings.length - 1]</code> or <code>readings.at(-1)</code>), not <code>readings[0]</code>.</li>
+<li>Stale calculation parses <code>latest.received_at</code> as UTC and compares <code>Date.now() - Date.parse(latest.received_at) &gt; 15000</code>.</li>
+</ul>
+</li>
+<li>Confirm there are no Fahrenheit conversions and no external script URLs.</li>
+</ol>
+<h2 id="step-3-verify-all-three-states-locally">Step 3: Verify all three states locally</h2>
+<p>Run every check on loopback (<code>127.0.0.1:8000</code>) with simulated data.</p>
+<h3 id="1-verify-the-empty-state">1. Verify the empty state</h3>
+<p>Stop any server or simulator left running from Lesson 15 with <code>Ctrl+C</code> in its own terminal. Then run:</p>
+<pre><code class="language-bash">cd ~/Developer/environment-monitor
+db_dir=$(mktemp -d)
+MONITOR_DB=&quot;$db_dir/readings.db&quot; \
+  .venv/bin/python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
+</code></pre>
+<p><code>MONITOR_DB</code> points this server run at a fresh test database, without touching your usual <code>readings.db</code>.</p>
+<p>Open <code>http://127.0.0.1:8000/</code> in your browser.</p>
+<ul>
+<li><strong>Expected result:</strong> The page shows the empty waiting state. No <code>0 °C</code> values appear. From another Terminal tab, run <code>curl -fsS http://127.0.0.1:8000/readings</code> and confirm it returns <code>[]</code>.</li>
+</ul>
+<h3 id="2-verify-live-then-stale-with-one-reading">2. Verify Live, then Stale, with one reading</h3>
+<p>Open a second Terminal tab in <code>~/Developer/environment-monitor</code> and send one reading:</p>
+<pre><code class="language-bash">.venv/bin/python simulator.py --once
+</code></pre>
+<ul>
+<li><strong>Expected result (on the next poll):</strong> Without reloading the browser, the page switches to <code>Live</code>, displays <code>20.0 °C</code> (or your simulator's sample values), shows the timestamp, and lists 1 row in history.</li>
+<li><strong>Wait 20 seconds without running the simulator again.</strong> The 15-second threshold falls between polls, so allow time for the next poll.</li>
+<li><strong>Expected result:</strong> The status switches from <code>Live</code> to <code>Stale</code> without a reload. The last known reading and history row stay visible.</li>
+</ul>
+<h3 id="3-verify-recovery-and-growing-history">3. Verify recovery and growing history</h3>
+<p>In the second Terminal tab, start the repeating simulator:</p>
+<pre><code class="language-bash">.venv/bin/python simulator.py
+</code></pre>
+<ul>
+<li><strong>Expected result:</strong> The next successful post brings the dashboard back to <code>Live</code> on its next poll. Watch two or more posts add history rows. The arrival time must advance even if the temperature stays the same.</li>
+<li>Press <code>Ctrl+C</code> in the simulator tab and wait 20 seconds. Confirm the status flips back to <code>Stale</code>.</li>
+</ul>
+<h2 id="recovery-common-failures-and-fixes">Recovery: Common failures and fixes</h2>
+<table>
+<thead>
+<tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
+</thead>
+<tbody>
+<tr><td>Fresh data says <code>Stale</code> immediately or never goes stale</td><td>The browser parsed a timestamp without a UTC suffix as local time</td><td>Check <code>GET /readings</code> for <code>Z</code> or <code>+00:00</code>. If missing, restore the UTC timestamp handling from Lesson 15 and retest with a fresh temporary database.</td></tr>
+<tr><td>Status stays <code>Stale</code> even while <code>simulator.py</code> posts every 5s</td><td><code>web/app.js</code> reads <code>readings[0]</code> (oldest) instead of the last element</td><td>Change <code>latest</code> to <code>readings[readings.length - 1]</code>. Reload the page and retest.</td></tr>
+<tr><td>Browser shows <code>0.0 °C</code> on a clean database</td><td>Missing-data guard converts <code>null</code>/<code>undefined</code> with <code>Number(...)</code></td><td>Return early on <code>readings.length === 0</code> and render the empty state.</td></tr>
+<tr><td><code>Address already in use</code> when starting uvicorn</td><td>An older uvicorn process is still bound to port <code>8000</code></td><td>Stop the earlier Terminal tab with <code>Ctrl+C</code>, then start uvicorn again.</td></tr>
+</tbody>
+</table>
+<h2 id="step-4-save-your-checkpoint">Step 4: Save your checkpoint</h2>
+<p>Stop the simulator (<code>Ctrl+C</code>) and server (<code>Ctrl+C</code>), then check what Git tracks:</p>
+<pre><code class="language-bash">git status
+</code></pre>
+<p>Confirm <code>readings.db</code> and <code>.venv/</code> do not appear as untracked files. Stage, commit, and push your dashboard:</p>
+<pre><code class="language-bash"> git add server/main.py web/
+git diff --cached
+</code></pre>
+<p>Read the staged diff. If it contains only the dashboard changes, commit and push:</p>
+<pre><code class="language-bash">git commit -m &quot;Add Celsius dashboard with empty, live, and stale states&quot;
+git push origin main
+</code></pre>
+<h2 id="transfer-exercise-prove-the-three-states">Transfer exercise: Prove the three states</h2>
+<p>With your server running on <code>127.0.0.1:8000</code>, test the full lifecycle from a clean database:</p>
+<ol>
+<li>Start the server with another temporary database and open <code>http://127.0.0.1:8000/</code>.</li>
+<li>Send one reading with <code>.venv/bin/python simulator.py --once</code>.</li>
+<li>Wait 20 seconds without sending another reading.</li>
+<li>Start <code>.venv/bin/python simulator.py</code>. Watch for two or more successful posts in history, then stop the simulator.</li>
+</ol>
+<p><strong>Artifact:</strong> Write a short verification note (4–6 lines) recording:</p>
+<ul>
+<li>What the page displayed when <code>GET /readings</code> returned <code>[]</code>.</li>
+<li>The timestamp and status immediately after <code>simulator.py --once</code>.</li>
+<li>The status and visible temperature 20 seconds later.</li>
+<li>How many rows appeared in history after running the 5-second loop, and a one-sentence confirmation that all data was simulated on loopback.</li>
+</ul>
+<h3 id="ask-codex-to-tutor-you">Ask Codex to tutor you</h3>
+<p>Open the extracted course folder (not your own project) in Codex and try:</p>
+<blockquote>
+<p>Read AGENTS.md and lessons/16.md. Tutor me through Lesson 16 one check at a time. Ask what I saw in the browser and terminal before moving to the next state. Do not edit files or give away the answer first.</p>
+</blockquote>
+<h3 id="hints">Hints</h3>
+<ul>
+<li>If the browser appears stuck, open <strong>View → Developer → JavaScript Console</strong> (or Safari's Web Inspector) to check for <code>fetch</code> or parsing errors.</li>
+<li>Run <code>curl -s http://127.0.0.1:8000/readings</code> in Terminal to compare the raw JSON against what the browser displays.</li>
+<li>Check the exact <code>received_at</code> string returned by <code>curl</code> — it should end with <code>Z</code> or <code>+00:00</code>.</li>
+</ul>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>A working dashboard produces this sequence from a clean database:</p>
+<ol>
+<li><strong>Empty (<code>GET /readings</code> returns <code>[]</code>):</strong> Shows a waiting message such as <code>Waiting for first reading</code> with no <code>0 °C</code> placeholder values and an empty history table.</li>
+<li><strong>After <code>simulator.py --once</code>:</strong> On the next successful poll, status changes to <code>Live</code>, the current reading displays Celsius (e.g. <code>20.0 °C</code>, <code>45.0%</code>, <code>1013.25 hPa</code>), and history has one row with a <code>received_at</code> timestamp.</li>
+<li><strong>20 seconds later:</strong> Status reads <code>Stale</code> while keeping <code>20.0 °C</code> and the same history row visible.</li>
+<li><strong>After two more posts:</strong> Status returns to <code>Live</code>, and history has three rows. Each further post adds one row. All readings came from <code>simulator.py</code> over loopback; no physical sensor was connected.</li>
+</ol>
+</details>
+
+<nav class="paging"><a href="15.html">← 15 · Collect readings</a><a href="17.html">Next: 17 · Build firmware</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

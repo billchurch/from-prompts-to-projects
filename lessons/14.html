@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>14 · Simulate the sensor | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 14 / 23</p><h1>Simulate the sensor</h1>
+<div class="actions"><a class="lab" href="../exercises/14/index.html" aria-label="Practice Lesson 14">Practice lab</a></div><p>Produce a repeatable reading and a sensor failure without hardware. The server comes next lesson. For now, the terminal can show you exactly what the simulator would send.</p>
+<p><a href="../exercises/14/index.html">Practice lab</a> (no install or account required).</p>
+<h2 id="start-in-your-project">Start in your project</h2>
+<p>Use the <code>~/Developer/environment-monitor</code> repository from Lesson 13, not <code>monitor-practice</code>. You need <code>python3</code> on your Mac from the setup lessons. No extra Python packages, server or board are needed.</p>
+<pre><code class="language-sh">cd ~/Developer/environment-monitor
+python3 --version
+git status --short
+</code></pre>
+<p>Review any existing changes before you start. Keep them separate from this task. Open this folder in Codex desktop.</p>
+<h2 id="make-one-reading-predictable">Make one reading predictable</h2>
+<p>Give Codex the implementation below as the reference, with this prompt:</p>
+<blockquote>
+<p>Read AGENTS.md and README.md. Create only simulator.py at the project root, using the reference below. Keep all four wire keys and their units. Do not start a server, install packages, commit or push. Show me the file and tell me how to check it offline.</p>
+</blockquote>
+<p>You can also save this code yourself as <code>simulator.py</code> in VS Code:</p>
+<pre><code class="language-python">import argparse
+import json
+import sys
+import time
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+URL = &quot;http://127.0.0.1:8000/readings&quot;
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(&quot;--once&quot;, action=&quot;store_true&quot;)
+    parser.add_argument(&quot;--dry-run&quot;, action=&quot;store_true&quot;)
+    parser.add_argument(&quot;--fail-read&quot;, action=&quot;store_true&quot;)
+    parser.add_argument(&quot;--humidity&quot;, type=float, default=45.0)
+    args = parser.parse_args()
+
+    if args.fail_read:
+        print(&quot;ERROR: sensor read failed; no payload sent&quot;, file=sys.stderr)
+        return 1
+
+    reading = {
+        &quot;sensor_id&quot;: &quot;desk&quot;,
+        &quot;temperature_c&quot;: 20.0,
+        &quot;humidity_pct&quot;: args.humidity,
+        &quot;pressure_hpa&quot;: 1013.25,
+    }
+    try:
+        payload = json.dumps(reading, allow_nan=False)
+    except ValueError as error:
+        parser.error(str(error))
+
+    while True:
+        if args.dry_run:
+            print(payload, flush=True)
+        else:
+            request = Request(
+                URL,
+                data=payload.encode(&quot;utf-8&quot;),
+                headers={&quot;Content-Type&quot;: &quot;application/json&quot;},
+                method=&quot;POST&quot;,
+            )
+            try:
+                with urlopen(request, timeout=3) as response:
+                    body = response.read().decode(&quot;utf-8&quot;)
+                    print(f&quot;HTTP {response.status}: {body}&quot;, flush=True)
+            except HTTPError as error:
+                with error:
+                    body = error.read().decode(&quot;utf-8&quot;, errors=&quot;replace&quot;)
+                print(f&quot;HTTP {error.code}: {body}&quot;, file=sys.stderr)
+                return 1
+            except (URLError, TimeoutError) as error:
+                print(f&quot;ERROR: connection to {URL} failed: {error}&quot;, file=sys.stderr)
+                return 1
+        if args.once:
+            return 0
+        time.sleep(5)
+
+
+if __name__ == &quot;__main__&quot;:
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        print(&quot;Simulator stopped.&quot;, file=sys.stderr)
+</code></pre>
+<p>Read the four keys in <code>reading</code>. The simulator sends Celsius, percent humidity and hectopascals. It does not add a timestamp. The server will record the time it receives the reading.</p>
+<p>Follow the <code>--dry-run</code> branch. It prints the same JSON the other branch would send, without opening a connection. Follow <code>--fail-read</code> too. It returns before either branch, so a missing measurement cannot turn into a reading of zero.</p>
+<h2 id="verify-before-the-server-exists">Verify before the server exists</h2>
+<p>Run this command twice:</p>
+<pre><code class="language-sh">python3 simulator.py --once --dry-run
+</code></pre>
+<p>Each run must print this single JSON object and exit successfully:</p>
+<pre><code class="language-json">{&quot;sensor_id&quot;: &quot;desk&quot;, &quot;temperature_c&quot;: 20.0, &quot;humidity_pct&quot;: 45.0, &quot;pressure_hpa&quot;: 1013.25}
+</code></pre>
+<p>Now try <code>python3 simulator.py --dry-run</code>. Wait for the second line, about five seconds later. Stop it with <strong>Control-C</strong>. These identical readings are intentional. When the dashboard arrives, you'll tell them apart by their arrival times, not by changes in temperature.</p>
+<p>Send nothing, on purpose:</p>
+<pre><code class="language-sh">python3 simulator.py --once --fail-read
+echo $?
+</code></pre>
+<p>Expect <code>ERROR: sensor read failed; no payload sent</code> on standard error and exit code <code>1</code>. Run the <code>echo</code> immediately; <code>$?</code> is the exit status of the last command. No server is needed even though you didn't set <code>--dry-run</code>.</p>
+<p>An invalid measurement is a different case. Run <code>python3 simulator.py --once --dry-run --humidity 145</code>. Expect a JSON object with <code>&quot;humidity_pct&quot;: 145.0</code>. The simulator lets you send that bad value on purpose. In Lesson 15 you'll prove the server rejects it.</p>
+<p>If dry run reports a connection error, check your command and inspect the dry-run branch for a call to <code>urlopen</code>. If the JSON keys differ, have Codex fix only the wire keys and rerun both checks. If you run <code>--once</code> without <code>--dry-run</code> while no server is listening, a connection error is expected. Don't start another service to make that check pass.</p>
+<h2 id="transfer-exercise-combine-the-two-switches">Transfer exercise: Combine the two switches</h2>
+<p>Predict whether this run prints JSON, what goes to standard error, and how it exits. Then capture each stream separately and check your answer:</p>
+<pre><code class="language-sh">proof=$(mktemp -d)
+python3 simulator.py --once --dry-run --fail-read \
+  &gt; &quot;$proof/stdout.txt&quot; 2&gt; &quot;$proof/stderr.txt&quot;
+echo &quot;exit=$?&quot;
+wc -c &lt; &quot;$proof/stdout.txt&quot;
+cat &quot;$proof/stderr.txt&quot;
+</code></pre>
+<p><strong>Artifact:</strong> Keep one successful dry-run JSON line and the failure transcript (exit status, byte count and error line). Add one sentence explaining why no Python API needs to run for either test.</p>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>The failure branch takes precedence. Exit status is <code>1</code>. Standard output is empty (<code>0</code> bytes). Standard error contains <code>ERROR: sensor read failed; no payload sent</code>. The failure returns before it builds a payload, and dry run without the failure option only prints JSON. Neither path opens a network connection.</p>
+</details>
+<h2 id="save-the-checkpoint">Save the checkpoint</h2>
+<p>After you check the file and output, stage only your simulator and review what the commit will contain. If the staged diff includes other work, stop and separate it first.</p>
+<pre><code class="language-sh">git add simulator.py
+git diff --cached
+git commit -m &quot;Add repeatable sensor simulator&quot;
+git push
+</code></pre>
+
+<nav class="paging"><a href="13.html">← 13 · Track work on GitHub</a><a href="15.html">Next: 15 · Collect readings</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

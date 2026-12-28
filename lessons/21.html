@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>21 · Fix a regression | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 21 / 23</p><h1>Fix a regression</h1>
+<div class="actions"><a class="lab" href="../exercises/21/index.html" aria-label="Practice Lesson 21">Practice lab</a></div><p>The simulator keeps sending fresh readings, but the current card is stuck on an old number. Reproduce the failure, restore the working behavior, and add a test that would have stopped the change.</p>
+<p><a href="../exercises/21/index.html">Practice lab</a> — investigate the failure without changing a repository or database.</p>
+<h2 id="prepare-a-local-rehearsal">Prepare a local rehearsal</h2>
+<p>Start on the working <code>main</code> from Lesson 20 in <code>~/Developer/environment-monitor</code>. Use the same <code>.venv</code>, server, and browser. No board is needed. In this rehearsal, you will deliberately make a one-line mistake on a local Git branch. Don't push the broken branch. If your actual project has this bug, start from its broken revision instead and skip the deliberate edit.</p>
+<pre><code class="language-sh">cd ~/Developer/environment-monitor
+git status --short
+git switch main
+git pull --ff-only
+git switch -c practice/history-order
+</code></pre>
+<p>Stop if the status shows unsaved Git changes or the pull can't fast-forward. Save your work separately; don't discard it. In <code>server/main.py</code>, find the query for <code>GET /readings</code>. Inspect how it returns oldest first. For example, when <code>id</code> increases with each insertion:</p>
+<pre><code class="language-diff">-ORDER BY id ASC
++ORDER BY id DESC
+</code></pre>
+<p>Change your project's <em>existing</em> order to newest first for this rehearsal. For a query sorted by timestamp and a tie-breaker, reverse both sort directions. If the route delegates the query, find it before making the one-line change. For the timeline in this example, we'll call that change “Show newest reading first.” Commit it <strong>locally</strong> with <code>git add</code> on just the changed file and <code>git commit -m &quot;Rehearse history order regression&quot;</code>. The commit gives you a known broken snapshot without touching <code>main</code>.</p>
+<h2 id="reproduce-before-you-repair">Reproduce before you repair</h2>
+<p>Stop the simulator. Start or restart the loopback server in one Terminal window so it loads the rehearsal code:</p>
+<pre><code class="language-sh">db_dir=$(mktemp -d)
+MONITOR_DB=&quot;$db_dir/readings.db&quot; \
+  .venv/bin/python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
+</code></pre>
+<p>The temporary database from Lesson 16 keeps these samples out of your regular database. From another window in the project root, post two distinguishable samples to one test sensor. The pause makes the first reading stale, so you can see the effect on the card while the second reading is fresh.</p>
+<pre><code class="language-sh">run=&quot;regression21-$(date +%s)&quot;
+post_temp() {
+  curl -sS -o /dev/null -w &quot;HTTP %{http_code}\n&quot; \
+    -H 'Content-Type: application/json' \
+    --data &quot;{\&quot;sensor_id\&quot;:\&quot;$run\&quot;,\&quot;temperature_c\&quot;:$1,\&quot;humidity_pct\&quot;:45,\&quot;pressure_hpa\&quot;:1013.25}&quot; \
+    http://127.0.0.1:8000/readings
+}
+post_temp 20
+sleep 16
+post_temp 24.5
+</code></pre>
+<p>Both POSTs should return <code>201</code>. Now read the API without sorting its response. The filter removes other sensors' rows but preserves the order from the server.</p>
+<pre><code class="language-sh">curl -fsS http://127.0.0.1:8000/readings | .venv/bin/python -c \
+  'import json, sys; print([r[&quot;temperature_c&quot;] for r in json.load(sys.stdin) if r[&quot;sensor_id&quot;] == sys.argv[1]])' \
+  &quot;$run&quot;
+</code></pre>
+<p>Record the result. Expected on <code>main</code>: <code>[20.0, 24.5]</code>. Broken example: <code>[24.5, 20.0]</code>. On the dashboard, the current card normally reads the last item. With the list reversed, the card displays 20°C and stays stale even while 24.5°C is fresh. Compare the displayed update time with the timestamps in <code>GET /readings</code>. If you took longer than 15 seconds to look, post another 24.5°C reading and check that the card still shows the older value.</p>
+<p>Ask Codex to investigate before it edits:</p>
+<blockquote>
+<p>Read <code>AGENTS.md</code>, then inspect the latest commit and the code that chooses the current reading. Both POSTs returned 201, but the API put 24.5 ahead of 20. Explain where the contract changes and how that explains the stale card. Don't edit files. Show the lines you used as evidence.</p>
+</blockquote>
+<h2 id="make-an-automated-test-fail-for-the-right-reason">Make an automated test fail for the right reason</h2>
+<p>Ask Codex for this narrow task:</p>
+<blockquote>
+<p>Add a test for GET <code>/readings</code> order using the project's existing test setup. Use <code>MONITOR_DB</code> to point the server at a fresh temporary SQLite database for each test, not my regular database. Post 20 and then 24.5 with the same sensor ID and valid humidity and pressure. Assert both POSTs return 201, the GET returns 200, and the temperatures are exactly <code>[20.0, 24.5]</code> in the returned order. Use the server's arrival order. If timestamps could tie, give the posts distinct arrival times with a controlled clock rather than a sleep. Run the new test. Show the command and failure. Do not fix the server or browser yet.</p>
+</blockquote>
+<p>If you don't already have a test harness, save this equivalent HTTP test in <code>checks/readings_order.py</code>. It uses the Python standard library and runs on demand against your local test server. It uses the insertion order in Lesson 15's query.</p>
+<pre><code class="language-python">import json
+import unittest
+from urllib.request import Request, urlopen
+
+
+def request_readings(payload=None):
+    request = Request(&quot;http://127.0.0.1:8000/readings&quot;)
+    if payload is not None:
+        request.data = json.dumps(payload).encode()
+        request.add_header(&quot;Content-Type&quot;, &quot;application/json&quot;)
+    with urlopen(request, timeout=3) as response:
+        return response.status, json.load(response)
+
+
+class ReadingsTest(unittest.TestCase):
+    def test_readings_are_oldest_first(self):
+        status, rows = request_readings()
+        self.assertEqual(status, 200)
+        self.assertEqual(rows, [], &quot;Start the server with a fresh test database&quot;)
+        for temperature in (20.0, 24.5):
+            status, _ = request_readings({
+                &quot;sensor_id&quot;: &quot;desk&quot;,
+                &quot;temperature_c&quot;: temperature,
+                &quot;humidity_pct&quot;: 45.0,
+                &quot;pressure_hpa&quot;: 1013.25,
+            })
+            self.assertEqual(status, 201)
+        status, rows = request_readings()
+        self.assertEqual(status, 200)
+        self.assertEqual([row[&quot;temperature_c&quot;] for row in rows], [20.0, 24.5])
+
+
+if __name__ == &quot;__main__&quot;:
+    unittest.main()
+</code></pre>
+<p>Stop the manual-reproduction server. In its Terminal, rerun both <code>db_dir=$(mktemp -d)</code> and the <code>MONITOR_DB=...</code> server command above. Confirm the server uses the new path and leave the simulator off. Run the test in the other Terminal window:</p>
+<pre><code class="language-sh">.venv/bin/python checks/readings_order.py -v
+</code></pre>
+<p>A missing dependency, a connection error, or a failed POST does not show that the test catches this bug. Look for the comparison: <strong>got</strong> <code>[24.5, 20.0]</code>, <strong>expected</strong> <code>[20.0, 24.5]</code>. If the test passes on the broken query, verify that you're running the broken server and that the test did not sort the returned list.</p>
+<h2 id="restore-the-contract-and-retest">Restore the contract and retest</h2>
+<p>Ask Codex to restore the original oldest-first query without changing the test, storage format, or frontend. Compare the fix with the known working query on <code>main</code>. A request to show newest readings at the top of a table is a display change; don't change the API order to satisfy it. Leave that display request for a separate branch.</p>
+<p>For the standalone HTTP test, restart the server with another fresh temporary database. Run the same test command as before and keep its passing result. Repeat the manual POSTs with a new <code>run</code> ID. This time the filtered API result should be <code>[20.0, 24.5]</code>, and the last item should be the latest reading. Reload the dashboard promptly after the second POST, or send another fresh sample if you pass the 15-second threshold. Verify that 24.5°C shows as 76.1°F with the switch on and that the raw record still says 24.5°C.</p>
+<p>Inspect <code>git status --short</code> and <code>git diff</code>. If the test file is new, open it directly; an unstaged, untracked file doesn't appear in <code>git diff</code>. Stage the restored query and the new test by path, inspect <code>git diff --cached</code>, and commit the repair. In the rehearsal, compare <code>git diff main...HEAD</code> afterward: it should show the test, but no net change to the query. Switch back to <code>main</code> when you're finished. Keep the rehearsal local. If you fixed a genuine bug, instead open a repair PR and apply Lesson 20's checks and review to the actual fix.</p>
+<h2 id="exercise-what-would-the-test-miss">Exercise: What would the test miss?</h2>
+<p>In the lab, pick the test that catches the regression even when both POSTs succeed. In your own rehearsal, write down your prediction for <code>assert len(rows) == 2</code> on the broken and fixed versions. Then compare the prediction with the array from the API.</p>
+<p><strong>Artifact:</strong> Save the two input temperatures, the old response order, the exact failing assertion, the one-line repair, and the passing result from the same test command. Include the final browser value and whether you checked it before it went stale.</p>
+<details>
+<summary>Answer key — open after testing your prediction</summary>
+<p>A two-row length check passes on both versions. The bug swaps the order; it doesn't drop a row. On the broken version, the order assertion fails with <code>[24.5, 20.0]</code>. With the oldest-first query restored, the same assertion passes with <code>[20.0, 24.5]</code>. The last row is now the newer one, so the live dashboard can show 24.5°C when that reading is fresh.</p>
+</details>
+
+<nav class="paging"><a href="20.html">← 20 · Verify before merging</a><a href="22.html">Next: 22 · Bring your own sketch</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

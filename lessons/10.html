@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10 · Have Codex interview you | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 10 / 23</p><h1>Have Codex interview you</h1>
+<div class="actions"><a class="lab" href="../exercises/10/index.html" aria-label="Practice Lesson 10">Practice lab</a></div><p>A temperature chart drops to 0°C when the sensor stops. Is the desk freezing, or did the app just lose contact? A request like “Build me an environmental monitor” leaves that choice to whoever writes the code. In this lesson, you make the choices before Codex builds anything, then save them in a new local repository.</p>
+<p><a href="../exercises/10/index.html">Practice lab</a> · The browser lab needs no account, Git or board. To work on your Mac, use Terminal, Git, Codex desktop and VS Code or a text editor. If you haven't made a local commit before, follow <a href="06.html">Lesson 06</a> first. Keep <code>~/Developer/monitor-practice</code> as it is. Do not clone a course example: you will create <code>~/Developer/environment-monitor</code> from scratch.</p>
+<h2 id="1-ask-codex-to-interview-you">1. Ask Codex to interview you</h2>
+<p>Start a fresh Codex session with your existing practice folder selected so you have somewhere to open the chat. This is a conversation only. Don't approve any commands or edits. Paste:</p>
+<blockquote>
+<p>I want a monitor that shows current and historical temperature, humidity and pressure on my Mac. Later I may use an ESP32. Interview me about missing decisions before suggesting a design. Ask up to seven short questions, one decision per question. Cover the reading source, storage, units, missing data and who can reach the app. Wait for my answers. Do not run commands, inspect files or edit anything yet.</p>
+</blockquote>
+<p>Use the interview to settle these course decisions. Codex may phrase its questions differently. If it skips a decision, supply it yourself.</p>
+<table>
+<thead>
+<tr><th>If Codex asks…</th><th>Answer for this course</th></tr>
+</thead>
+<tbody>
+<tr><td>What sends a reading?</td><td>A repeatable simulator on the Mac. An ESP32 can send the same data later. No board is required for the course.</td></tr>
+<tr><td>Where do readings go?</td><td>A Python FastAPI server stores them in SQLite. Valid readings survive a server restart.</td></tr>
+<tr><td>What can I see?</td><td>A plain browser dashboard shows the latest reading, its time and the reading history. The same server serves the dashboard.</td></tr>
+<tr><td>Which units do we use?</td><td>Store temperature in Celsius, humidity as a percentage and pressure in hectopascals. Convert temperature to Fahrenheit only for display when we add the unit option.</td></tr>
+<tr><td>What if the sensor goes quiet?</td><td>Show an empty state if no reading has arrived. Mark the last reading stale if updates stop. Never invent a zero reading.</td></tr>
+<tr><td>Who can reach the app?</td><td>During the simulated build, the server listens on <code>127.0.0.1:8000</code>, on this Mac only. No real Wi-Fi credentials, tokens or Internet exposure.</td></tr>
+</tbody>
+</table>
+<p>Then ask:</p>
+<blockquote>
+<p>Summarize what we agreed as a short project brief. List what is still open. Leave exact JSON field names, route behavior, timing and implementation order for Lesson 12. Do not create files yet.</p>
+</blockquote>
+<p>Read the brief before you approve it. For example, “no readings yet” and “the last reading is old” are two different states. If Codex writes “reset the chart to zero,” ask it to correct the brief, not build a workaround. If it proposes a cloud account or a board requirement, point to the scope above and ask for a new summary.</p>
+<h2 id="2-start-a-new-local-repository">2. Start a new local repository</h2>
+<p>Run these commands one at a time in Terminal:</p>
+<pre><code class="language-sh">mkdir -p ~/Developer
+mkdir ~/Developer/environment-monitor
+cd ~/Developer/environment-monitor
+git init -b main
+pwd
+git status
+</code></pre>
+<p>If the second <code>mkdir</code> says the folder exists, stop before <code>git init</code>. Inspect that folder. If it is your work from a previous attempt, resume from its actual Git state rather than starting over. If it contains unrelated work, keep it intact and free the course path by moving that work elsewhere yourself. After a fresh <code>git init</code>, <code>pwd</code> should end in <code>/Developer/environment-monitor</code>, and <code>git status</code> should say <code>On branch main</code> and <code>No commits yet</code>.</p>
+<p>Start a Codex session with <strong><code>~/Developer/environment-monitor</code></strong> selected. Bring over the agreed brief, not the whole conversation. Paste it after this prompt:</p>
+<blockquote>
+<p>Check that this session is in the new <code>environment-monitor</code> Git worktree. If it isn't, stop. In that folder, create only <code>README.md</code> from the agreed brief below. Say what the project will do and that there is no app yet. Keep the open decisions open. Don't create any other files, install anything, commit, or add a remote. Tell me what changed and let me inspect the file.</p>
+</blockquote>
+<p>Here is a reference you can paste into a text editor if you want to make the file yourself:</p>
+<pre><code class="language-markdown"># Environment monitor
+
+Show current and historical temperature, humidity and pressure in a browser.
+Run the project on a Mac without a board attached.
+
+## Decisions
+
+- Start with a repeatable simulator. An ESP32 can send the same data later.
+- Use FastAPI and SQLite. Keep valid readings after a server restart.
+- Serve a plain browser dashboard from the same server.
+- Store Celsius, percentage humidity and pressure in hectopascals.
+  Convert temperature only for display. Never use zero for a missing reading.
+- Show an empty state before the first reading. Mark the last reading stale
+  if updates stop.
+- Use 127.0.0.1:8000 during simulator work. Do not expose the app to the Internet
+  or store real Wi-Fi credentials or tokens in the repository.
+
+## Status
+
+Local project brief only. There is no application to run yet.
+Next: write the project rules, then settle the reading format, API behavior,
+timing and order of work before implementation.
+</code></pre>
+<h2 id="3-review-and-save-the-brief">3. Review and save the brief</h2>
+<p>Read <code>README.md</code> in your editor. Run <code>git status --short</code>: the only entry should be <code>?? README.md</code>. Git doesn't show untracked file contents with plain <code>git diff</code>, so stage the file by name and inspect the staged diff:</p>
+<pre><code class="language-sh">cd ~/Developer/environment-monitor
+git add README.md
+git diff --cached
+</code></pre>
+<p>If the diff is wrong, fix the file and run both commands again. If there are extra files, leave them unstaged, inspect them, and correct the scope before committing. When the diff looks right:</p>
+<pre><code class="language-sh">git commit -m &quot;Add project brief&quot;
+git status --short --branch
+git ls-files
+git remote -v
+</code></pre>
+<p>Expect <code>## main</code>, then <code>README.md</code> from <code>git ls-files</code>, and no output from <code>git remote -v</code>. You now have one local commit on <code>main</code>. There is no app code, no private remote yet and nothing to run. If Git asks for a commit identity, set the repository's <code>user.name</code> and <code>user.email</code> as in Lesson 06, then retry the commit.</p>
+<h2 id="transfer-exercise-catch-one-missing-decision">Transfer exercise: Catch one missing decision</h2>
+<p>Make a prediction before opening the lab: if the README says “store Celsius” and only the old chat mentions dark mode, which decision can a fresh session read from the repo? Then take the vague request “Show the temperature” and write one question whose answer changes something a user can see. Write a sample answer and one way you would check it later. Don't change the course project's agreed scope.</p>
+<p><strong>Artifact:</strong> Your <code>Add project brief</code> commit and a note with the question, answer and observable check. That's what you bring to Lesson 11.</p>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>A fresh session can read “store Celsius” from <code>README.md</code>; the repo gives it no evidence of dark mode. One useful interview question is “What should the dashboard show before any reading arrives?” An answer is “Show No readings yet, not 0°C.” A future check is to open the dashboard against an empty database and confirm that no temperature is displayed and that the empty message is visible. “Use a nice layout” doesn't say what a learner could check.</p>
+</details>
+
+<nav class="paging"><a href="09.html">← 09 · Start a fresh conversation</a><a href="11.html">Next: 11 · Write the project rules</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

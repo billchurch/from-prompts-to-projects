@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>01 · Beyond copy and paste | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 01 / 23</p><h1>Beyond copy and paste</h1>
+<div class="actions"><a class="lab" href="../exercises/01/index.html" aria-label="Practice Lesson 01">Practice lab</a></div><p>Your Arduino sketch works. You paste it into a chat to change one label, paste the reply into Arduino IDE, and click <strong>Verify</strong>. It builds with zero errors. Now Serial Monitor prints <code>0.0 C</code> every second. Find the changes you didn't ask for without installing anything.</p>
+<h2 id="start-in-your-browser">Start in your browser</h2>
+<p><a href="../exercises/01/index.html">Practice lab</a> opens on the course site or from an extracted copy of the course ZIP. If GitHub shows the HTML source instead of the lab, follow the <a href="../index.html#start-in-a-browser">ZIP instructions</a>. You don't need Arduino IDE, a board, Git, or an account. You can do every prediction with the examples on this page.</p>
+<h2 id="start-with-a-working-sketch">Start with a working sketch</h2>
+<p>In this example, a desk monitor reads its sensor on pin <code>4</code> every five seconds. Its display says <code>Temp: 22.4 C</code>. You ask for <code>Desk Temp: 22.4 C</code> instead. Nothing else should change.</p>
+<p>Here is <code>sketch_working.ino</code> (excerpt):</p>
+<pre><code class="language-cpp">#include &lt;DHT.h&gt;
+
+const int SENSOR_PIN = 4;
+const int LED_PIN = 13;
+const unsigned long INTERVAL_MS = 5000;
+
+void setup() {
+  Serial.begin(115200);
+}
+
+void printReading(float tempC) {
+  Serial.print(&quot;Temp: &quot;);
+  Serial.print(tempC, 1);
+  Serial.println(&quot; C&quot;);
+}
+</code></pre>
+<p>Chat sends back the whole sketch. You paste it into Arduino IDE and see the requested label. Then you see this example output:</p>
+<pre><code class="language-text">14:02:01  Desk Temp: 0.0 C
+14:02:02  Desk Temp: 0.0 C
+14:02:03  Desk Temp: 0.0 C
+</code></pre>
+<p>A successful build doesn't check your wiring or your intent. Before blaming the sensor, compare the two copies. The label, the zero, and the faster timestamps are separate clues.</p>
+<h2 id="compare-the-copies">Compare the copies</h2>
+<p>On macOS, <code>diff -u</code> compares files in a compact format called a <strong>unified diff</strong>. Pass the working file first and the pasted file second. Here is an example with timestamps left off the file headers:</p>
+<pre><code class="language-diff">--- sketch_working.ino
++++ sketch_pasted.ino
+@@ -1,15 +1,15 @@
+ #include &lt;DHT.h&gt;
+ 
+-const int SENSOR_PIN = 4;
++const int SENSOR_PIN = 2;
+ const int LED_PIN = 13;
+-const unsigned long INTERVAL_MS = 5000;
++const unsigned long INTERVAL_MS = 1000;
+ 
+ void setup() {
+   Serial.begin(115200);
+ }
+ 
+ void printReading(float tempC) {
+-  Serial.print(&quot;Temp: &quot;);
++  Serial.print(&quot;Desk Temp: &quot;);
+   Serial.print(tempC, 1);
+   Serial.println(&quot; C&quot;);
+ }
+</code></pre>
+<p>The <code>---</code> and <code>+++</code> headers name the two files. The <code>@@</code> line describes the range of lines in each file. Under that line, a leading <code>-</code> marks an old line, <code>+</code> marks a new line, and a space marks an unchanged line. What would the output show if the reply had changed only the label?</p>
+<ul>
+<li><strong>Requested:</strong> <code>&quot;Temp: &quot;</code> → <code>&quot;Desk Temp: &quot;</code>.</li>
+<li><strong>Unrequested:</strong> Pin <code>4</code> → <code>2</code>. The wire is still on pin <code>4</code>. The new sketch asks the wrong pin for the reading. A zero is not proof of a real temperature or a broken sensor.</li>
+<li><strong>Unrequested:</strong> <code>5000</code> → <code>1000</code> milliseconds. That explains the one-second timestamps in the example.</li>
+</ul>
+<h3 id="optional-run-the-comparison-in-terminal">Optional: Run the comparison in Terminal</h3>
+<p>These are text excerpts for comparison, not complete sketches to compile. Make a new scratch folder to avoid overwriting anything:</p>
+<pre><code class="language-bash">mkdir -p ~/Developer
+scratch=$(mktemp -d ~/Developer/sketch-compare.XXXXXX) &amp;&amp; cd &quot;$scratch&quot;
+</code></pre>
+<ol>
+<li>Run <code>nano sketch_working.ino</code>. Paste the C++ excerpt above. Press <strong>Control-O</strong>, <strong>Return</strong>, then <strong>Control-X</strong> to save and exit.</li>
+<li>Use the same steps with <code>nano sketch_pasted.ino</code>. Paste the same excerpt and apply the three replacements marked in the diff above.</li>
+<li>Run <code>diff -u sketch_working.ino sketch_pasted.ino</code>. Look for the same three replacements. Your file headers also show timestamps.</li>
+</ol>
+<p>If <code>diff</code> says a file doesn't exist, run <code>pwd</code> and <code>ls</code> and check the folder and filenames. If it prints nothing, the two files have identical text; check that you made the three replacements in <code>sketch_pasted.ino</code>.</p>
+<h2 id="keep-the-label-reject-the-other-edits">Keep the label; reject the other edits</h2>
+<p>Use a narrow prompt if you delegate a similar edit:</p>
+<blockquote>
+<p>In <code>sketch_working.ino</code>, change only the printed label <code>Temp: </code> to <code>Desk Temp: </code>. Keep the sensor pin, polling interval, baud rate, and all other code unchanged. Show only the changed lines.</p>
+</blockquote>
+<p>Keep the working sketch untouched. In the browser, identify the one change you would keep. In Terminal, make a third file with <code>cp sketch_working.ino sketch_fixed.ino</code>, then edit only its label with <code>nano sketch_fixed.ino</code>. Compare it to the original:</p>
+<pre><code class="language-bash">diff -u sketch_working.ino sketch_fixed.ino
+</code></pre>
+<p>Only the label should differ. That's what this exercise verifies, not how a sensor behaves on a board. If you try the repair with hardware later, also check for valid readings and timestamps five seconds apart.</p>
+<p>If you overwrote your only working copy, stop before editing again. Look for Undo, a backup, or the exact sketch you sent to chat. Save what you recover separately rather than guessing at wiring or timing. <a href="02.html">Lesson 02</a> shows how to save a working version before making a change.</p>
+<h2 id="exercise-check-a-different-replacement">Exercise: Check a different replacement</h2>
+<p>Finish the browser lab, then inspect these example diff excerpts. The request was to change only <code>HUM: </code> to <code>Humidity: </code>. Serial Monitor listens through a USB-to-serial adapter at <code>115200</code> baud. The sketch adds <code>OFFSET_C</code> to each temperature reading.</p>
+<pre><code class="language-diff">--- monitor_before.ino
++++ monitor_after.ino
+@@ -3,4 +3,4 @@
+-const float OFFSET_C = -0.5;
++const float OFFSET_C = 0.0;
+ void setup() {
+-  Serial.begin(115200);
++  Serial.begin(9600);
+ }
+@@ -14,2 +14,2 @@
+-  Serial.print(&quot;HUM: &quot;);
++  Serial.print(&quot;Humidity: &quot;);
+   Serial.println(humPct);
+</code></pre>
+<p><strong>Artifact:</strong> Write a three-line inspection note. On the first line, name the edit you would keep. On the second, name both edits you would reject. On the third, predict what Serial Monitor might show and what would still be wrong if you fixed only the baud rate.</p>
+<p><strong>Optional tutor prompt</strong> for later, when you have Codex open on the extracted course folder:</p>
+<blockquote>
+<p>Read AGENTS.md and lessons/01.md. Ask me to predict which edits I would keep and point to the evidence. Give me one hint at a time. Don't run commands or reveal the answer first.</p>
+</blockquote>
+<details>
+<summary>Answer key — open after you try</summary>
+<ol>
+<li>Keep <code>HUM: </code> → <code>Humidity: </code>.</li>
+<li>Reject <code>115200</code> → <code>9600</code> and <code>-0.5</code> → <code>0.0</code>.</li>
+<li>With mismatched baud rates, Serial Monitor may show garbled characters or no readable output. Restoring the baud rate does not restore the offset. The displayed temperatures stay <code>0.5 C</code> higher than in the working sketch.</li>
+</ol>
+</details>
+
+<nav class="paging"><a href="../index.html#lessons">All lessons</a><a href="02.html">Next: 02 · Git, GitHub and Codex</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

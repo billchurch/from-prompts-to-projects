@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>05 · Start a repository | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 05 / 23</p><h1>Start a repository</h1>
+<div class="actions"><a class="lab" href="../exercises/05/index.html" aria-label="Practice Lesson 05">Practice lab</a></div><p>Your <code>app.js</code> is on your Mac, but Git doesn't have a saved version. Initialize a repository in the practice folder, then use <code>git status</code> to tell the files you might save apart from local files you want Git to ignore.</p>
+<p><a href="../exercises/05/index.html">Practice lab</a></p>
+<h2 id="prerequisites-and-starting-state">Prerequisites and starting state</h2>
+<ul>
+<li>Use Terminal and the Git installation checked in Lesson 03. This lesson uses <code>git init -b main</code> (Git 2.28 or newer).</li>
+<li>Start with <code>~/Developer/monitor-practice/app.js</code> from Lesson 04. It contains the <strong>Go</strong> label, one <code>refresh()</code> call, and the five-second timer. It is a fragment for practicing with Git, not a standalone web page.</li>
+<li>Use only the practice folder, not an actual sketch, and keep it separate from the course folder. You do not need GitHub, Codex, a sensor or an Internet connection to run the commands.</li>
+</ul>
+<p>If you skipped Lesson 04 and the practice folder doesn't exist, use its <a href="04.html#step-1-create-the-practice-folder">setup steps</a> to make the starter file. If the folder exists, inspect it rather than overwriting it.</p>
+<h2 id="check-where-you-are">Check where you are</h2>
+<pre><code class="language-bash">cd ~/Developer/monitor-practice
+pwd
+ls -a
+cat app.js
+</code></pre>
+<p>Continue only when <code>pwd</code> ends in <code>/Developer/monitor-practice</code>. If <code>cd</code> failed, your old working folder is still active. <code>app.js</code> should read:</p>
+<pre><code class="language-js">button.textContent = &quot;Go&quot;;
+refresh();
+setInterval(refresh, 5000);
+</code></pre>
+<p>Before initializing, run <code>git rev-parse --show-toplevel</code>. A <code>not a git repository</code> message is expected in a fresh practice folder. If Git prints the path of a parent repository, stop: don't create a nested repository in it. Use a <code>Developer</code> folder outside that parent repository before proceeding, and use the resulting practice path throughout. If Git prints the practice path itself, use the recovery section below.</p>
+<h2 id="initialize-on-main">Initialize on <code>main</code></h2>
+<pre><code class="language-bash">git init -b main
+git status
+</code></pre>
+<p><code>git init</code> creates a hidden <code>.git</code> directory for Git's records. It doesn't change <code>app.js</code>, save a commit, or contact GitHub. The first status should say <strong>On branch main</strong>, <strong>No commits yet</strong>, and list <code>app.js</code> under <strong>Untracked files</strong>. Untracked means Git sees a file on disk, but you haven't asked Git to track it. A saved file isn't a saved Git version.</p>
+<h2 id="make-two-local-files-and-ignore-them">Make two local files and ignore them</h2>
+<p>In the practice folder, simulate a Finder metadata file and a debug log. Keep the log harmless; don't use real device data or credentials.</p>
+<pre><code class="language-bash">touch .DS_Store
+printf '%s\n' 'Practice log' &gt; debug.log
+git status --short --untracked-files=all
+</code></pre>
+<p>Example before adding any ignore rules:</p>
+<pre><code class="language-text">?? .DS_Store
+?? app.js
+?? debug.log
+</code></pre>
+<p>If your Mac already ignores one of these filenames, it may not appear. <code>git check-ignore -v .DS_Store debug.log</code> reports matching rules, including rules set outside this folder. You can still add local rules so the project can carry them to another Mac.</p>
+<p>Create <code>.gitignore</code> <strong>only if it doesn't already exist</strong>. The command replaces any file with that name. If you already have it, read it in VS Code and add the two rules without replacing other entries.</p>
+<pre><code class="language-bash">printf '%s\n' .DS_Store '*.log' &gt; .gitignore
+cat .gitignore
+git status --short --untracked-files=all
+git status --short --ignored
+git check-ignore -v debug.log
+</code></pre>
+<p>The quotes in the command stop the shell from expanding <code>*.log</code>; Git reads that pattern from the file. It matches names ending in <code>.log</code>, including <code>debug.log</code>.</p>
+<p>Example of the second status, with <code>--ignored</code>:</p>
+<pre><code class="language-text">?? .gitignore
+?? app.js
+!! .DS_Store
+!! debug.log
+</code></pre>
+<ul>
+<li><code>??</code> marks an untracked file. Ordinary status still lists <code>.gitignore</code> and <code>app.js</code>.</li>
+<li><code>!!</code> marks an ignored file. Ordinary status leaves it out, but <code>ls -a</code> shows it still exists on your Mac.</li>
+<li><code>git check-ignore -v debug.log</code> should report <code>.gitignore:2:*.log</code> and <code>debug.log</code> for the two-line rules file.</li>
+</ul>
+<p>An ignore rule does not stop Git from tracking a file you already added, erase a commit, or make it safe to store secrets. Keep secrets out of this practice folder in the first place.</p>
+<h2 id="ask-codex-to-explain-what-you-saw">Ask Codex to explain what you saw</h2>
+<p>If you're using Codex, stay in the <code>monitor-practice</code> project and paste only your short status output, not any log contents. Try:</p>
+<blockquote>
+<p>I ran <code>git status --short --ignored</code>. Explain the difference between <code>??</code> and <code>!!</code> for each filename below. Don't run commands, edit files, or stage anything. Ask me to name the files I intend to save next lesson.</p>
+</blockquote>
+<p>Check its explanation against your own output. Don't approve <code>git add</code> or other changes in this lesson.</p>
+<h2 id="recovery">Recovery</h2>
+<ul>
+<li><strong>The folder is already a repository:</strong> Run <code>git status --short --branch</code>, <code>git ls-files</code>, and <code>git remote -v</code>. Continue only if this is the practice repo and it has no commits, no staged files and no remotes. If it's empty but the branch name is wrong, run <code>git symbolic-ref HEAD refs/heads/main</code> there. If it contains history or staged work, don't reset it or delete <code>.git</code>. Move it aside under a distinct unused name, create a clean practice folder with the three-line starter, and continue there.</li>
+<li><strong>Git rejects <code>-b</code>:</strong> In your fresh practice folder, use <code>git init</code> followed by <code>git symbolic-ref HEAD refs/heads/main</code>. Verify <code>git status</code> says <strong>On branch main</strong> and <strong>No commits yet</strong>.</li>
+<li><strong>A log is untracked instead of ignored:</strong> Run <code>ls -a</code> and <code>cat .gitignore</code>. Check for a stray extension such as <code>.gitignore.txt</code> or a misspelled rule. Fix just the name or rule, then rerun short status with <code>--ignored</code>.</li>
+<li><strong><code>app.js</code> is missing from status:</strong> Check that it exists with <code>ls -a</code>. If it does, run <code>git check-ignore -v app.js</code> to see whether a broader rule excludes it. Review the reported rule before changing it. <code>git ls-files</code> should print nothing at this point; if it lists <code>app.js</code>, you already asked Git to track it.</li>
+</ul>
+<h2 id="hands-on-exercise">Hands-on exercise</h2>
+<p>Make a prediction first: How will plain short status and short status with <code>--ignored</code> report a new file named <code>second.log</code>? Try it in the <a href="../exercises/05/index.html">Practice lab</a>, then in your practice folder:</p>
+<pre><code class="language-bash">touch second.log
+git status --short
+git status --short --ignored
+</code></pre>
+<p><strong>Artifact:</strong> In personal notes outside the practice folder, paste or transcribe the second status. Mark the files you'd choose for your first commit. Write one sentence explaining why <code>second.log</code> still exists even when plain status doesn't show it.</p>
+<p>If you just created <code>second.log</code> for the exercise, remove only that empty file with <code>rm -i second.log</code>. Leave <code>.DS_Store</code> and <code>debug.log</code> ignored; leave <code>.gitignore</code> and <code>app.js</code> untracked. Check your handoff:</p>
+<pre><code class="language-bash">git status --short --branch --ignored
+git ls-files
+git remote -v
+cat app.js
+</code></pre>
+<p>Expect <strong>No commits yet on main</strong>, <code>??</code> and <code>!!</code> as above (without <code>second.log</code>), no output from <code>git ls-files</code> or <code>git remote -v</code>, and the original three lines with <strong>Go</strong> and the timer. Do not stage or commit anything yet. Lesson 06 starts from this state.</p>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>Plain short status lists <code>.gitignore</code> and <code>app.js</code> with <code>??</code>, but not <code>second.log</code>. Adding <code>--ignored</code> shows <code>!! second.log</code> because <code>*.log</code> matches it. Git doesn't delete ignored files; <code>ls -a</code> still lists it before you remove it. Choose <code>.gitignore</code> and <code>app.js</code> for the first commit next lesson so the source and the ignore rules travel together. At this point, neither file is staged.</p>
+</details>
+
+<nav class="paging"><a href="04.html">← 04 · Meet Codex desktop</a><a href="06.html">Next: 06 · Save a working version</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

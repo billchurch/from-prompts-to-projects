@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>23 · Work independently | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 23 / 23</p><h1>Work independently</h1>
+<div class="actions"><a class="lab" href="../exercises/23/index.html" aria-label="Practice Lesson 23">Practice lab</a></div><p>The temperature summary works on your Mac. It fails in a clean clone on the exact same commit. The old database already had rows. Your fresh database has none. Ship a small feature that works in both states, then prove someone could rebuild it without your chat.</p>
+<p><a href="../exercises/23/index.html">Practice lab</a> · No account or tools needed for the browser lab. If GitHub shows the HTML source, use the <a href="../index.html#start-in-a-browser">ZIP instructions</a>.</p>
+<h2 id="start-with-the-finished-monitor">Start with the finished monitor</h2>
+<p>Use <code>~/Developer/environment-monitor</code> from Lesson 21, with a clean <code>main</code>, a private GitHub <code>origin</code>, an authenticated GitHub CLI, Python 3 and Codex desktop. The FastAPI app lives at <code>server/main.py</code>, the dashboard is served at <code>/</code>, and <code>simulator.py</code> runs without an ESP32. Verify you are in the right repository. If status lists changes, finish or save that work on a different branch before starting. Stop any running server on port 8000 so that your checks don't reach the old app.</p>
+<pre><code class="language-sh">cd ~/Developer/environment-monitor
+git status --short --branch
+gh repo view --json nameWithOwner,visibility
+git switch main
+git pull --ff-only
+</code></pre>
+<p>Expect <code>PRIVATE</code>, no changed files and an up-to-date <code>main</code>. Stop if the repository is not the one you intend to use. If the pull cannot fast-forward, inspect the local commits and reconcile them before branching; don't force-push.</p>
+<h2 id="turn-an-idea-into-an-issue">Turn an idea into an issue</h2>
+<p>Start with one change: show a temperature range for stored readings. In your private repository, create an issue with this title and body using <code>gh issue create</code> and its editor. Verify it in the browser with <code>gh issue view NUMBER --web</code>. Substitute your issue number for <code>NUMBER</code> below.</p>
+<blockquote>
+<p><strong>Show temperature range for saved readings</strong></p>
+<p><code>GET /summary</code> returns <code>count</code>, <code>min_temperature_c</code>, <code>max_temperature_c</code> and <code>latest_received_at</code> for all saved readings. No readings: count <code>0</code>, the other fields <code>null</code>. With <code>20</code> and <code>-5</code> Celsius, count is <code>2</code>, min is <code>-5</code> and max is <code>20</code>; <code>latest_received_at</code> matches the last record from <code>GET /readings</code> (UTC ISO 8601).</p>
+<p>Display “No readings yet” in the summary before any readings. With those two samples, show <code>-5 °C to 20 °C</code>; switch the existing display to Fahrenheit and show <code>23 °F to 68 °F</code>. Use the existing display precision. The switch changes display only. The API and database still use Celsius. Keep the existing stale indicator and the 15-second threshold. Keep <code>POST /readings</code> returning <code>201</code> and <code>GET /readings</code> oldest first. Don't change firmware or the simulator. Add isolated empty and populated summary tests and document a clean rebuild.</p>
+</blockquote>
+<pre><code class="language-sh">git switch -c feat/temperature-range
+</code></pre>
+<p>Open this folder in a fresh Codex session. Paste the issue body or ask Codex to fetch it with <code>gh issue view NUMBER</code> if it has permission.</p>
+<blockquote>
+<p>Read <code>AGENTS.md</code>, <code>README.md</code> and the issue. Tell me which files you need to change and your test plan before editing. Then implement the agreed range and isolated tests. Keep the database, ingestion, simulator, refresh and firmware contracts intact. Update the README with the exact dependency install, specific tests, server startup and the empty and seeded checks a clean clone needs. Don't push, merge or open the server to the network.</p>
+</blockquote>
+<p>The README must identify the prerequisites and list actual commands from your repo. For a Python project using <code>requirements.txt</code>, the install commands are <code>python3 -m venv .venv</code> and <code>.venv/bin/python -m pip install -r requirements.txt</code>. Use the project's existing dependency layout if different, and make sure the documented install includes test dependencies. Do not copy packages from your old virtual environment.</p>
+<h2 id="review-and-verify-before-merge">Review and verify before merge</h2>
+<p>Read the file list and patch with <code>git status --short</code> and <code>git diff</code>. New, untracked files do not appear in <code>git diff</code>; open them separately. Check that tests create their own temporary database, seed their own rows, and cover the empty result, one row and the two distinct temperatures. Confirm neither fixture data nor SQLite sidecar files will be tracked. Ask a second session to review the diff against the issue without editing. Keep the final decision.</p>
+<p>Stage only reviewed files by name, inspect <code>git diff --cached</code>, and commit with <code>git commit -m &quot;Show temperature range for saved readings&quot;</code>. To verify the candidate without putting test rows in your original database, make a disposable local clone from that commit:</p>
+<pre><code class="language-sh"> candidate=$(mktemp -d &quot;${TMPDIR:-/tmp}/monitor-candidate.XXXXXX&quot;) &amp;&amp;
+   git clone --branch feat/temperature-range . &quot;$candidate&quot; &amp;&amp;
+   cd &quot;$candidate&quot;
+</code></pre>
+<p>Use the candidate's README to create its own <code>.venv</code>, install its dependencies, and run the documented summary tests (for example, <code>.venv/bin/python -m pytest tests/test_summary.py</code> if that's the file you added). Start the server from that folder with <code>.venv/bin/python -m uvicorn server.main:app --host 127.0.0.1 --port 8000</code>. If a command fails, fix the missing code, dependency or documentation on the feature branch; commit the correction and start over in a new candidate folder. Do not fix the clone by hand and call it reproducible.</p>
+<p>In another Terminal window run the documented checks. Use this fixture in those docs, not the output of a simulator that may produce identical readings. Start with a new database in each clone; do not delete your original database.</p>
+<pre><code class="language-sh">curl -fsS http://127.0.0.1:8000/summary
+curl -fsS http://127.0.0.1:8000/readings
+</code></pre>
+<p>Expect <code>{&quot;count&quot;:0,&quot;min_temperature_c&quot;:null,&quot;max_temperature_c&quot;:null,&quot;latest_received_at&quot;:null}</code> (key order is immaterial) and <code>[]</code>. Open <code>http://127.0.0.1:8000/</code> and look for the empty state. Send the two readings, in this order:</p>
+<pre><code class="language-sh">for temperature in 20 -5; do
+  curl -fsS -o /dev/null -w 'HTTP %{http_code}\n' \
+    -H 'Content-Type: application/json' \
+    -d &quot;{\&quot;sensor_id\&quot;:\&quot;desk\&quot;,\&quot;temperature_c\&quot;:$temperature,\&quot;humidity_pct\&quot;:45,\&quot;pressure_hpa\&quot;:1013.25}&quot; \
+    http://127.0.0.1:8000/readings
+done
+curl -fsS http://127.0.0.1:8000/summary
+curl -fsS http://127.0.0.1:8000/readings
+</code></pre>
+<p>Expect two <code>HTTP 201</code> responses. Compare <code>latest_received_at</code> with the last row's <code>received_at</code> and check that rows still contain <code>20</code> then <code>-5</code>. Check the Celsius and Fahrenheit range in the browser; allow the dashboard to refresh. Re-read <code>/summary</code> after switching units: the same Celsius values should come back. Wait past 15 seconds and allow the next dashboard refresh: the existing stale indicator should appear, and the range should stay visible. Stop the candidate server with Control-C.</p>
+<h2 id="open-the-pull-request-and-merge">Open the pull request and merge</h2>
+<p>Return to the original project. Push the verified branch. In the pull request editor, put <code>Show temperature range for saved readings</code> on the first line. In the body, name the issue and record the tests and observed results. Replace <code>NUMBER</code> before submitting; use a line that reads <code>Closes #NUMBER</code> so GitHub closes the issue when the PR reaches the default branch.</p>
+<pre><code class="language-sh">cd ~/Developer/environment-monitor
+ git push -u origin feat/temperature-range
+ gh pr create --base main --head feat/temperature-range --editor
+ gh pr view --web
+</code></pre>
+<p>In the browser, confirm the issue link, base and head branches, and <strong>Files changed</strong>. Check the <strong>Checks</strong> tab if automation is configured; record which local checks you ran either way. Missing CI is not a CI pass. Only when you have verified the change and any required checks have passed, merge in GitHub. Confirm the PR shows <strong>Merged</strong> and the issue <strong>Closed</strong>. Keep the links.</p>
+<h2 id="rebuild-from-the-merged-readme-alone">Rebuild from the merged README alone</h2>
+<p>Copy the private repository's <code>owner/repo</code> name from the earlier <code>gh repo view</code>. Pick a destination that does not exist. Use the real <code>owner/repo</code> in place of <code>OWNER/REPO</code>:</p>
+<pre><code class="language-sh"> gh repo clone OWNER/REPO ~/Developer/monitor-clean &amp;&amp;
+   cd ~/Developer/monitor-clean
+git branch --show-current
+git rev-parse HEAD
+git status --short
+</code></pre>
+<p>Confirm this is <code>main</code> containing the merged change. Record the SHA. Now put this lesson aside. With just the new clone's README, repeat the dependency install, test run, server start, empty check, sample posts and display checks. Do not bring over <code>.venv</code>, a database, credentials or undocumented commands from the old folder. If anything is missing, record exactly where you got stuck. Make a focused repair through a PR, and retry from another unused folder after it merges. The clean-folder check is not a hardware test.</p>
+<h2 id="transfer-exercise-ship-a-small-feature-you-choose">Transfer exercise: Ship a small feature you choose</h2>
+<p>Pick a different novice-sized feature, such as showing the number of readings from the latest sensor. Choose one input that separates correct behavior from a plausible mistake, plus an empty case. Take it through the same issue, branch, PR and clean-folder workflow.</p>
+<p><strong>Artifact:</strong> Keep an evidence note with the issue and merged PR links, the SHA from the fresh clone, test command and outcome, the empty and seeded inputs and outputs, and a sentence stating what you did not test. Do not include credentials. Grade the note and the linked evidence:</p>
+<table>
+<thead>
+<tr><th>Point</th><th>Award one point only if…</th></tr>
+</thead>
+<tbody>
+<tr><td>Issue</td><td>It names the new behavior, expected empty and seeded results, and at least one contract that must stay unchanged.</td></tr>
+<tr><td>Review and merge</td><td>A non-<code>main</code> branch has a linked, merged PR into <code>main</code>; the reviewed diff has no unrelated changes and the issue shows closed.</td></tr>
+<tr><td>Verification</td><td>An isolated test passes for each case; live requests and the browser match the issue, with old routes still responding as specified.</td></tr>
+<tr><td>Rebuild</td><td>The merged SHA in an unused clone passes documented install, test, start and both live checks with no old files or undocumented fixes.</td></tr>
+<tr><td>Hygiene</td><td>The committed file list and new commit patches show no credentials, databases, virtual environment or build output. The note distinguishes simulation from hardware.</td></tr>
+</tbody>
+</table>
+<p><strong>Pass: 5/5.</strong> A missing result is a failed check, not half credit. Fix the first failing row and repeat the affected checks.</p>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>The original folder could hide an empty-database bug because it already had readings. In an empty database, an aggregate minimum has no value. Do not round it or coerce it to zero; preserve <code>null</code> and render the empty state. Add a regression test that starts with its own empty database. For the worked example, the two inputs give a count of <code>2</code>, a stored range of <code>-5</code> to <code>20</code> Celsius and a displayed Fahrenheit range of <code>23</code> to <code>68</code>. Switching display units must not change the API response. A passing test in your old folder cannot substitute for the fresh-clone check.</p>
+</details>
+
+<nav class="paging"><a href="22.html">← 22 · Bring your own sketch</a><a href="../index.html#lessons">All lessons</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

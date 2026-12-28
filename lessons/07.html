@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>07 · Put it on GitHub | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 07 / 23</p><h1>Put it on GitHub</h1>
+<div class="actions"><a class="lab" href="../exercises/07/index.html" aria-label="Practice Lesson 07">Practice lab</a></div><p>Your Mac has two commits: the working <strong>Go</strong> baseline and the change to <strong>Read</strong>. Put that history in a private GitHub repository. Then verify that the browser shows the same commit as Git on your Mac.</p>
+<p><a href="../exercises/07/index.html">Practice lab</a></p>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>The Git and GitHub CLI (<code>gh</code>) installations from Lesson 03, an internet connection, and a browser.</li>
+<li>A personal GitHub account. If you don't have one, open <a href="https://github.com/signup">GitHub sign up</a>, create an account, and verify your email. If you're already signed in, use the profile menu to check the username. Use your own account for this exercise, not an organization.</li>
+<li>The completed <code>~/Developer/monitor-practice</code> repository from Lesson 06. It should be on <code>main</code>, with no pending changes and no remote yet.</li>
+</ul>
+<h2 id="1-check-what-you-are-about-to-publish">1. Check what you are about to publish</h2>
+<p>In Terminal:</p>
+<pre><code class="language-bash">cd ~/Developer/monitor-practice
+git status --short --branch
+git remote -v
+git log --oneline main
+git show HEAD:app.js
+</code></pre>
+<p>Expect <code>## main</code> with no files listed, no output from <code>git remote -v</code>, and a history with the <strong>Read</strong> commit above the <strong>Go</strong> baseline. The saved <code>app.js</code> should contain:</p>
+<pre><code class="language-js">button.textContent = &quot;Read&quot;;
+refresh();
+setInterval(refresh, 5000);
+</code></pre>
+<p>If you're in the wrong folder or already have a remote, stop and check where its URL points. Don't overwrite an existing remote to make the example work. If you have pending edits, finish Lesson 06 before you continue.</p>
+<p>A push of <code>main</code> can send its earlier commits, not just the current <code>app.js</code>. Run <code>git log -p main</code> and review the authors, files, and changes in its history. Press <code>q</code> to leave the log if Git opens it in a pager. If anything sensitive appears, stop before publishing. Removing it from today's file would not remove it from earlier commits. Use this practice repository only for the sample code and the practice ignore rules.</p>
+<h2 id="2-sign-in-from-your-mac">2. Sign in from your Mac</h2>
+<p>Run this in your own Terminal, not in a Codex prompt:</p>
+<pre><code class="language-bash">gh auth login --hostname github.com
+</code></pre>
+<p>For a new sign-in, choose <strong>HTTPS</strong>, say <strong>Yes</strong> when asked whether to authenticate Git with your GitHub credentials, and choose <strong>Login with a web browser</strong>. Follow the device authorization instructions and verify that the browser is signed in to the account you intend to use. Enter the one-time code only on GitHub's authorization page. Never paste the code or a token into chat or a project file.</p>
+<p>Verify the active account:</p>
+<pre><code class="language-bash">gh auth status --hostname github.com
+</code></pre>
+<p>It should list your username as the active account on <code>github.com</code>, with HTTPS for Git operations. If it lists a different account and you've authenticated both, run <code>gh auth switch --hostname github.com --user YOUR-HANDLE</code>, substituting your username, and check again.</p>
+<h2 id="3-create-a-private-remote-then-inspect-it">3. Create a private remote, then inspect it</h2>
+<p>A <strong>remote</strong> is a named connection to another Git repository. The usual name for the first connection is <code>origin</code>. Before running anything, you can ask Codex desktop to draft the command:</p>
+<blockquote>
+<p>Open <code>~/Developer/monitor-practice</code>. Draft the <code>gh</code> command to create a private repository named <code>monitor-practice</code> under my personal GitHub account and connect it as <code>origin</code>. Use this folder as the source. Do not run commands, authenticate, edit files, or push. Explain how I can check the destination and privacy before sending any commits.</p>
+</blockquote>
+<p>Review the command yourself. Replace <code>YOUR-HANDLE</code> with the username you just verified. In <code>~/Developer/monitor-practice</code>, run:</p>
+<pre><code class="language-bash">gh repo create YOUR-HANDLE/monitor-practice \
+  --private --source=. --remote=origin
+</code></pre>
+<p><code>--private</code> sets visibility. <code>--source=.</code> selects the current project folder, and <code>--remote=origin</code> names the local connection. This command has no <code>--push</code> flag: it creates the repository and sets the remote without sending commits.</p>
+<p>Check both the push address and GitHub's visibility before uploading:</p>
+<pre><code class="language-bash">git remote get-url --push origin
+gh repo view YOUR-HANDLE/monitor-practice --json nameWithOwner,visibility,url
+</code></pre>
+<p>With HTTPS, the push address should be <code>https://github.com/YOUR-HANDLE/monitor-practice.git</code> (the <code>.git</code> suffix is optional). The GitHub response must name your account and report <code>&quot;visibility&quot;:&quot;PRIVATE&quot;</code>. An empty repository is expected at this point. Stop if the owner, name, address or privacy doesn't match.</p>
+<h2 id="4-send-main-and-verify-it-in-the-browser">4. Send <code>main</code> and verify it in the browser</h2>
+<pre><code class="language-bash">git push -u origin main
+git status --short --branch
+git rev-parse HEAD
+</code></pre>
+<p>The push sends the commits on <code>main</code>. The <code>-u</code> flag sets <code>origin/main</code> as its <strong>upstream</strong>, the branch Git uses for future plain <code>git push</code> commands. A successful first push reports <code>main -&gt; main</code>. Status should show <code>## main...origin/main</code> with no file changes. Keep the full commit ID printed by <code>git rev-parse HEAD</code> for the browser check.</p>
+<p>Open the exact repository:</p>
+<pre><code class="language-bash">gh repo view YOUR-HANDLE/monitor-practice --web
+</code></pre>
+<ol>
+<li>Check the owner and the <strong>Private</strong> badge in the repository header.</li>
+<li>Select <code>main</code> in the branch picker, then open its latest commit, <strong>Rename Go button to Read</strong>. Copy the full commit ID from the commit page and compare it with <code>git rev-parse HEAD</code>.</li>
+<li>Return to <code>main</code> and open <code>app.js</code>. Verify <strong>Read</strong>, <code>refresh();</code>, and <code>setInterval(refresh, 5000);</code>. This checks the published code, not live sensor behavior.</li>
+</ol>
+<h3 id="if-something-doesnt-match">If something doesn't match</h3>
+<ul>
+<li><strong>The name is taken:</strong> Don't push into a repository just because its name matches. If it isn't the repository you already created in this lesson, choose an unused name and substitute it in each command.</li>
+<li><strong>Creation worked, but the push failed:</strong> Your commits are still local. Check <code>gh auth status --hostname github.com</code>. If Git is not using the authenticated CLI account for HTTPS, run <code>gh auth setup-git --hostname github.com</code>. Check the push address and privacy again before retrying <code>git push -u origin main</code>. Don't run <code>gh repo create</code> again.</li>
+<li><strong>The push says <code>fetch first</code> or <code>non-fast-forward</code>:</strong> Stop and check the destination. You expected an empty repository for the first push. Don't force push or pull unrelated history into this exercise.</li>
+<li><strong>The browser doesn't show your commit:</strong> Check the account, repository, and selected branch first. Then compare <code>git rev-parse HEAD</code> with <code>git ls-remote origin refs/heads/main</code>. The first column of the remote output is the commit ID GitHub reports for <code>main</code>. If it doesn't match, don't claim verification. Read the push output and resolve the error before trying again.</li>
+</ul>
+<h2 id="hands-on-exercise-decide-what-a-push-can-send">Hands-on exercise: Decide what a push can send</h2>
+<p>Use the <a href="../exercises/07/index.html">practice lab</a> for this prediction; don't change the checkpoint in your real repository. Start with <strong>Read</strong> committed on both local and GitHub <code>main</code>.</p>
+<ol>
+<li>Save <strong>Check</strong> in the working file and push without committing. Predict what GitHub shows.</li>
+<li>Stage and commit <strong>Check</strong>, but don't push. Predict where you would now see <strong>Check</strong> and where you would still see <strong>Read</strong>.</li>
+<li>Push the new commit in the scenario. Predict what GitHub shows and name the evidence you would check.</li>
+</ol>
+<p><strong>Artifact:</strong> In your notes, list the label in the working file, local commit, and GitHub commit at each step. For the real push, record the <strong>Private</strong> badge, <code>main</code>, the matching full commit ID, and the <code>app.js</code> timer line. Keep that record local; don't include credentials or authorization codes.</p>
+<details>
+<summary>Answer key — open after you try</summary>
+<table>
+<thead>
+<tr><th>Point</th><th>Working file</th><th>Latest commit on local <code>main</code></th><th>GitHub <code>main</code></th></tr>
+</thead>
+<tbody>
+<tr><td>Save <strong>Check</strong>, push without committing</td><td>Check</td><td>Read</td><td>Read</td></tr>
+<tr><td>Stage and commit <strong>Check</strong>, don't push</td><td>Check</td><td>Check</td><td>Read</td></tr>
+<tr><td>Push the <strong>Check</strong> commit</td><td>Check</td><td>Check</td><td>Check</td></tr>
+</tbody>
+</table>
+<p>A push sends commits. It doesn't read the working file or staging area for new changes. To verify the final prediction, match the full local and GitHub commit IDs on <code>main</code>, then inspect <code>app.js</code> in the browser. Leave the real repository at <strong>Read</strong> with the timer intact.</p>
+</details>
+
+<nav class="paging"><a href="06.html">← 06 · Save a working version</a><a href="08.html">Next: 08 · Recover a working version</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

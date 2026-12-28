@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>18 · Try a change on a branch | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 18 / 23</p><h1>Try a change on a branch</h1>
+<div class="actions"><a class="lab" href="../exercises/18/index.html" aria-label="Practice Lesson 18">Practice lab</a></div><p>Your monitor stores Celsius. Add a Fahrenheit option in the browser without changing the readings. Put the change on its own branch and open a pull request against <code>main</code>.</p>
+<p><a href="../exercises/18/index.html">Practice lab</a> — try the decisions in your browser before touching your project.</p>
+<h2 id="start-from-the-working-monitor">Start from the working monitor</h2>
+<p>Use your <code>~/Developer/environment-monitor</code> project from Lessons 10–17. You need Git, an authenticated GitHub CLI (<code>gh</code>), your private GitHub repository as <code>origin</code>, Codex desktop and the project's working Python virtual environment from Lesson 15. The API and simulator should work, and the dashboard should already show the latest reading and history. No board or Arduino upload is needed.</p>
+<pre><code class="language-sh">cd ~/Developer/environment-monitor
+git branch --show-current
+git status --short
+git remote -v
+gh repo view --json nameWithOwner,visibility
+</code></pre>
+<p>Expect <code>main</code>, no short status output and the correct private repository. If you have edits, stop and inspect them before switching branches; finish or save that work as its own checkpoint. If the verified Lesson 17 commits are ahead of <code>origin/main</code>, publish those baseline commits to private <code>main</code> as in Lesson 07 before starting the feature. Do not include unfinished work in that push.</p>
+<pre><code class="language-sh">git switch -c feature/fahrenheit
+git branch --show-current
+</code></pre>
+<p>Expect <code>feature/fahrenheit</code>. Both branches start at the same commit; the next commit advances only the current branch. If the branch already exists, inspect it before resuming with <code>git switch feature/fahrenheit</code>. Do not reset it to start over.</p>
+<h2 id="delegate-the-smallest-useful-edit">Delegate the smallest useful edit</h2>
+<p>Open your monitor folder, not the course folder, in Codex desktop. Paste this request:</p>
+<blockquote>
+<p>Read <code>AGENTS.md</code> and <code>README.md</code>. Confirm you are on <code>feature/fahrenheit</code>. Edit only <code>web/app.js</code>: add a button that switches the temperature on the latest-reading card and in history between Celsius and Fahrenheit. Start in Celsius. Re-render the readings already loaded when the button is pressed, and keep the selected unit when new readings arrive. Use the existing display precision and label each value with its unit. Keep raw readings in Celsius and leave humidity, pressure, stale timing, and empty and missing states unchanged. Don't convert a missing value to zero. Do not change the API, database, simulator, HTML or firmware. Do not commit or push. Show the diff and explain what you verified.</p>
+</blockquote>
+<p>The button can be created by JavaScript and placed next to the temperature display. A helper like the one below illustrates the conversion; the exact layout and missing-value label should follow your dashboard. Format copies for display, not the objects received from the API.</p>
+<pre><code class="language-js">function formatTemperature(tempC, unit) {
+  if (!Number.isFinite(tempC)) return &quot;--&quot;;
+  const displayed = unit === &quot;F&quot; ? tempC * 9 / 5 + 32 : tempC;
+  return `${displayed.toFixed(1)} °${unit}`;
+}
+</code></pre>
+<pre><code class="language-sh">git status --short
+git diff --stat
+git diff -- web/app.js
+</code></pre>
+<p>Expect only <code>web/app.js</code>. In the diff, find where the button changes the display unit, where the latest and historical values are formatted, and where a missing value leaves before the arithmetic. Watch for assignments back into <code>reading.temperature_c</code> or changes to the freshness timer. If you see an unrelated edit, point to it and ask Codex to remove just that edit, or remove it in VS Code. Check the diff again before staging.</p>
+<h2 id="compare-the-screen-with-the-data">Compare the screen with the data</h2>
+<p>In one terminal, from the project root, start the API using the project's existing virtual environment. If the correct server is already running on port 8000, reuse it.</p>
+<pre><code class="language-sh">.venv/bin/python -m uvicorn server.main:app
+</code></pre>
+<p>In a second terminal, from the same project root, stop any repeating simulator you started earlier, then send one known reading. The sample should be accepted with HTTP <code>201</code>.</p>
+<pre><code class="language-sh">.venv/bin/python simulator.py --once
+curl -fsS http://127.0.0.1:8000/readings
+</code></pre>
+<p>Open <a href="http://127.0.0.1:8000/">the local dashboard</a>. If it shows an old bundle, reload the page. The newest <code>desk</code> sample has <code>temperature_c: 20</code>; <code>GET /readings</code> returns oldest first, so find it near the end. If your own simulator uses a different temperature, post this known sample instead:</p>
+<pre><code class="language-sh">curl -fsS -i -X POST http://127.0.0.1:8000/readings \
+  -H 'Content-Type: application/json' \
+  -d '{&quot;sensor_id&quot;:&quot;desk&quot;,&quot;temperature_c&quot;:20,&quot;humidity_pct&quot;:45,&quot;pressure_hpa&quot;:1013.25}'
+</code></pre>
+<p>Check Celsius first, then switch to Fahrenheit. With one decimal place, the same sample should read <code>20.0 °C</code>, then <code>68.0 °F</code>, then <code>20.0 °C</code> when you switch back. Check the latest reading and its history entry. While the page shows Fahrenheit and no simulator is posting, run the GET again: the matching record should still have <code>temperature_c: 20</code> and the same <code>received_at</code>. Watch the last-reading time: clicking the unit button must not make an old reading look fresh. These are local checks, not proof about a physical sensor.</p>
+<h2 id="commit-push-and-ask-for-review">Commit, push and ask for review</h2>
+<p>Stage only the expected file and read the staged diff before committing.</p>
+<pre><code class="language-sh">git add -- web/app.js
+git diff --cached
+git commit -m &quot;Add Fahrenheit display option&quot;
+git push -u origin feature/fahrenheit
+</code></pre>
+<p>Pushing publishes the branch, not the pull request. Edit the example PR body to match what you actually observed before running this command:</p>
+<pre><code class="language-sh">gh pr create --base main --head feature/fahrenheit \
+  --title &quot;Add Fahrenheit display option&quot; \
+  --body 'Display only: switch the latest reading and history between C and F. Local check: 20 °C displayed as 68 °F; GET /readings still returned 20 in temperature_c.'
+gh pr view --web
+</code></pre>
+<p>On GitHub, check that the PR is open, the base is <code>main</code>, the head is <code>feature/fahrenheit</code>, and <strong>Files changed</strong> lists only <code>web/app.js</code>. If a push is rejected because the remote branch already has commits, fetch and inspect the remote branch; do not force-push. If a PR already exists for this branch, reopen it with <code>gh pr view --web</code> rather than creating a second one. Do not merge yet.</p>
+<h2 id="exercise-predict-what-switching-changes">Exercise: Predict what switching changes</h2>
+<p>With a clean working tree and the PR open, predict where the unit button will exist if you switch to <code>main</code>. Stop the local server before switching, then inspect <code>web/app.js</code> on each branch in VS Code. End back on <code>feature/fahrenheit</code>.</p>
+<pre><code class="language-sh">git status --short
+git switch main
+# Inspect web/app.js in VS Code.
+git switch feature/fahrenheit
+# Inspect it again.
+</code></pre>
+<p><strong>Artifact:</strong> Save the open PR URL and a brief note with the branch, the file changed, the two display values, and the API's Celsius value for the same record. Add one sentence about what changed locally when you switched branches. Bring the open PR to Lesson 19.</p>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>On local <code>main</code>, the file has no Fahrenheit button. Switching back restores the feature version. Switching does not alter the remote branches, close the PR, or merge it. The browser can show <code>68.0 °F</code> while the API still reports <code>temperature_c: 20</code> for the same record.</p>
+</details>
+
+<nav class="paging"><a href="17.html">← 17 · Build firmware</a><a href="19.html">Next: 19 · Review the change</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

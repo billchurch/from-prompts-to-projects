@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12 · Plan the application | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 12 / 23</p><h1>Plan the application</h1>
+<div class="actions"><a class="lab" href="../exercises/12/index.html" aria-label="Practice Lesson 12">Practice lab</a></div><p>If you tell Codex to build the entire environment monitor in one prompt, it will guess. It might name a field <code>tempF</code> in the simulator, expect <code>temperature_c</code> on the server, and save a missing reading as <code>0</code> degrees Celsius. In this lesson, you agree on one sensor data format and divide the build into five small, testable checkpoints before writing any application code.</p>
+<p><a href="../exercises/12/index.html">Practice lab</a></p>
+<h2 id="prerequisites-and-starting-state">Prerequisites and starting state</h2>
+<p>Before you start, confirm you are in your learner project from Lessons 10 and 11:</p>
+<ul>
+<li>Folder: <code>~/Developer/environment-monitor</code></li>
+<li>Git branch: local <code>main</code> (no GitHub remote yet — you will publish it in Lesson 13)</li>
+<li>Existing committed files: <code>AGENTS.md</code>, <code>README.md</code>, and <code>.gitignore</code></li>
+<li>No application code (<code>simulator.py</code>, <code>server/</code>, <code>web/</code>, or <code>firmware/</code>) yet</li>
+</ul>
+<p>Check your starting state in Terminal:</p>
+<pre><code class="language-bash"> cd ~/Developer/environment-monitor
+ git status -sb
+ git ls-files
+</code></pre>
+<p>Expect <code>## main</code> with no changed files below it. The tracked files should be <code>.gitignore</code>, <code>AGENTS.md</code>, and <code>README.md</code>. If a file is missing, return to Lesson 11 and commit the project rules first.</p>
+<h2 id="step-1-lock-down-the-data-contract">Step 1: Lock down the data contract</h2>
+<p>Your monitor has <strong>one reading format and two sources</strong>:</p>
+<ol>
+<li><code>simulator.py</code> on your Mac (no hardware needed)</li>
+<li>An ESP32 board later (<code>firmware/platformio.ini</code>)</li>
+</ol>
+<p>If both sources send the exact same JSON shape to <code>POST /readings</code>, you can swap in a real board later without rewriting the server or dashboard.</p>
+<p>Agree on this exact incoming payload:</p>
+<pre><code class="language-json">{
+  &quot;sensor_id&quot;: &quot;desk&quot;,
+  &quot;temperature_c&quot;: 20,
+  &quot;humidity_pct&quot;: 45,
+  &quot;pressure_hpa&quot;: 1013.25
+}
+</code></pre>
+<p>And agree on these rules before any code exists:</p>
+<table>
+<thead>
+<tr><th>Rule</th><th>Agreed behavior</th><th>Why it matters</th></tr>
+</thead>
+<tbody>
+<tr><td>Endpoint and status</td><td><code>POST /readings</code> on <code>127.0.0.1:8000</code> returns <code>201</code></td><td>Keeps the simulator on local loopback and confirms writes explicitly.</td></tr>
+<tr><td>Server timestamp</td><td>Server adds <code>received_at</code> in UTC ISO 8601</td><td>Microcontroller clocks drift or reset on reboot; the server owns arrival time.</td></tr>
+<tr><td>History order</td><td><code>GET /readings</code> returns an oldest-first JSON array</td><td>Charts and tables render in a predictable order from SQLite.</td></tr>
+<tr><td>Temperature unit</td><td>Store Celsius only; convert to Fahrenheit only for display</td><td>Prevents two stored temperature columns from drifting out of sync (<code>20°C</code> displays as <code>68°F</code> while stored value stays <code>20</code>).</td></tr>
+<tr><td>Missing or bad data</td><td>Never treat missing data as <code>0</code>; reject <code>humidity_pct &gt; 100</code> without adding a row</td><td><code>0°C</code> is freezing, not &quot;no reading,&quot; and <code>140%</code> humidity is an aquarium, not a desk.</td></tr>
+<tr><td>Freshness</td><td>Mark readings stale after <code>15</code> seconds without a new arrival; show a clear empty state before the first reading</td><td>Distinguishes a paused or disconnected sensor from a live reading.</td></tr>
+</tbody>
+</table>
+<h2 id="step-2-agree-on-the-folder-layout-and-five-testable-checkpoints">Step 2: Agree on the folder layout and five testable checkpoints</h2>
+<p>Decide where files will live so Codex does not scatter them:</p>
+<ul>
+<li><code>simulator.py</code> at the repo root</li>
+<li><code>server/main.py</code> with FastAPI <code>app</code> (run via <code>python3 -m venv .venv</code>, then <code>.venv/bin/python -m uvicorn server.main:app</code>)</li>
+<li><code>web/index.html</code> and <code>web/app.js</code> served at <code>/</code></li>
+<li><code>firmware/platformio.ini</code> for PlatformIO Arduino <code>esp32dev</code></li>
+</ul>
+<p>Divide the build into five small, testable checkpoints:</p>
+<ol>
+<li><strong>Simulator (<code>simulator.py</code>):</strong> Print one repeatable sample with <code>--once --dry-run</code> and a sample every five seconds with <code>--dry-run</code> alone. Use <code>--fail-read</code> to show an error and exit without printing a reading. This needs no server or hardware.</li>
+<li><strong>API and SQLite (<code>server/main.py</code>):</strong> Accept <code>POST /readings</code> (<code>201</code>), persist to SQLite across a server restart, return oldest-first records with <code>received_at</code> from <code>GET /readings</code>, and reject invalid data such as humidity above 100% without adding a row.</li>
+<li><strong>Dashboard (<code>web/index.html</code>, <code>web/app.js</code>):</strong> Serve at <code>/</code>, show an empty state before the first reading, display current and historical readings, and flag readings older than 15 seconds as stale.</li>
+<li><strong>Firmware (<code>firmware/platformio.ini</code>):</strong> Compile an Arduino ESP32 sketch with PlatformIO and a local status page, requiring no real Wi-Fi credentials to compile.</li>
+<li><strong>Fahrenheit display toggle (on a branch):</strong> Display <code>20°C</code> as <code>68°F</code> when toggled while keeping the stored SQLite value at <code>20</code>.</li>
+</ol>
+<h2 id="step-3-ask-codex-to-document-the-plan-in-readmemd">Step 3: Ask Codex to document the plan in <code>README.md</code></h2>
+<p>Open <code>~/Developer/environment-monitor</code> in Codex desktop and send this scoped prompt:</p>
+<blockquote>
+<p>Read AGENTS.md and README.md. Update README.md to document our agreed sensor JSON contract (sensor_id, temperature_c, humidity_pct, pressure_hpa), server rules (POST /readings returns 201, server adds received_at in UTC ISO 8601, GET /readings returns oldest-first JSON array, store Celsius only, never treat missing readings as zero, reject humidity above 100%, stale after 15 seconds), planned file layout, and the five testable checkpoints. Edit README.md only. Do not create any code files yet.</p>
+</blockquote>
+<h2 id="step-4-verify-and-commit-on-local-main">Step 4: Verify and commit on local <code>main</code></h2>
+<p>Inspect what Codex changed before you commit:</p>
+<pre><code class="language-bash">git status -sb
+git diff README.md
+</code></pre>
+<p>Verify three things:</p>
+<ol>
+<li>Only <code>README.md</code> appears in <code>git status -sb</code>.</li>
+<li>The JSON field names match <code>sensor_id</code>, <code>temperature_c</code>, <code>humidity_pct</code>, and <code>pressure_hpa</code> character for character.</li>
+<li>Each of the five checkpoints states an observable check, not a vague wish like &quot;build the backend.&quot;</li>
+</ol>
+<p>Stage and commit the plan on <code>main</code>:</p>
+<pre><code class="language-bash">git add README.md
+git diff --cached
+</code></pre>
+<p>If the staged diff contains only the approved plan, commit it:</p>
+<pre><code class="language-bash">git commit -m 'Document monitor plan'
+git status -sb
+git log --oneline -n 2
+</code></pre>
+<h3 id="recovery-if-codex-created-extra-code-files">Recovery: If Codex created extra code files</h3>
+<p>If <code>git status -sb</code> shows untracked files such as <code>simulator.py</code> or <code>server/main.py</code> that you did not ask for:</p>
+<ol>
+<li>Keep your reviewed <code>README.md</code> edit.</li>
+<li>Use Finder to move out files you confirmed Codex created without asking. Preserve any work of yours.</li>
+<li>Stage just <code>README.md</code> and inspect <code>git diff --cached</code> before committing.</li>
+</ol>
+<h2 id="transfer-exercise-audit-a-bad-plan">Transfer exercise: Audit a bad plan</h2>
+<p>Suppose a fresh Codex session proposes this plan for Checkpoint 2:</p>
+<pre><code class="language-text">Checkpoint 2: Build the backend and dashboard
+- Save sensor readings with fields: temp, temp_f, hum, press
+- If temperature is missing, store 0 so charts do not crash
+- Return newest readings first
+</code></pre>
+<p><strong>Artifact:</strong> Write a short 4-line critique in your notes (or in a scratch prompt to Codex) naming each contract violation and rewriting Checkpoint 2 so it covers only one testable slice.</p>
+<h3 id="ask-codex-to-tutor-you">Ask Codex to tutor you</h3>
+<p>Open the extracted course folder (not your <code>environment-monitor</code> repo) and try:</p>
+<blockquote>
+<p>Read AGENTS.md and lessons/12.md. Tutor me through Lesson 12 one question at a time. Ask me to defend each rule in the sensor data contract before showing the answer.</p>
+</blockquote>
+<h3 id="hints">Hints</h3>
+<ul>
+<li>Check every field name for explicit units (<code>_c</code>, <code>_pct</code>, <code>_hpa</code>).</li>
+<li>Ask what happens if <code>temp</code> and <code>temp_f</code> disagree in SQLite.</li>
+<li>Check whether combining backend and dashboard breaks the &quot;small, testable diff&quot; rule.</li>
+</ul>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>The bad Checkpoint 2 plan has four problems:</p>
+<ol>
+<li><strong>Scope creep:</strong> It mixes the backend and dashboard into one checkpoint instead of keeping them separate and independently testable.</li>
+<li><strong>Ambiguous and duplicated fields:</strong> <code>temp</code>, <code>hum</code>, and <code>press</code> drop units, and storing <code>temp_f</code> alongside <code>temp</code> violates the &quot;store Celsius only&quot; rule.</li>
+<li><strong>Fake zero:</strong> Storing <code>0</code> for a missing temperature disguises a sensor failure as freezing weather.</li>
+<li><strong>Wrong sort order:</strong> Returning newest first breaks the agreed <code>GET /readings</code> oldest-first array contract.</li>
+</ol>
+<p><strong>Rewritten Checkpoint 2:</strong>
+Build <code>server/main.py</code> (FastAPI + SQLite) on <code>127.0.0.1:8000</code>. Accept <code>POST /readings</code> with <code>sensor_id</code>, <code>temperature_c</code>, <code>humidity_pct</code>, and <code>pressure_hpa</code>, stamp <code>received_at</code> in UTC ISO 8601, and return <code>201</code>. Verify that a saved reading survives a server restart, <code>GET /readings</code> returns an oldest-first JSON array, and missing values or <code>humidity_pct &gt; 100</code> are rejected without adding a row.</p>
+</details>
+
+<nav class="paging"><a href="11.html">← 11 · Write the project rules</a><a href="13.html">Next: 13 · Track work on GitHub</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

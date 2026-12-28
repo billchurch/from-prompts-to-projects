@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>02 · Git, GitHub and Codex | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><p class="eyebrow">Lesson 02 / 23</p><h1>Git, GitHub and Codex</h1>
+<div class="actions"><a class="watch" href="https://youtu.be/LBXAX9iTqmY" aria-label="Watch Lesson 02 on YouTube">Watch on YouTube <span aria-hidden="true">↗</span></a><a class="lab" href="../exercises/02/index.html" aria-label="Practice Lesson 02">Practice lab</a></div><p>A dashboard button should say <strong>Read</strong> instead of <strong>Go</strong>. You paste in a replacement, and the button looks right. But the last-reading time stops changing. Find the cause, keep the new label, and predict when GitHub will show it.</p>
+<h2 id="start-in-your-browser">Start in your browser</h2>
+<p><a href="../exercises/02/index.html">Open the practice lab</a> from the course site or from an extracted copy of the course ZIP. If GitHub shows you the HTML source instead of the lab, use the <a href="../index.html#start-in-a-browser">ZIP instructions</a>.</p>
+<p>The lab simulates the dashboard, Git and GitHub. You do not need to install anything, sign in, connect an Arduino or run Git. You can use the prompts below on your own, or ask Codex to tutor you later.</p>
+<h2 id="find-the-change-you-didnt-ask-for">Find the change you didn't ask for</h2>
+<ol>
+<li>
+<p>Select <strong>Before</strong>, then <strong>Run clock</strong>. On the working <strong>Go</strong> dashboard, watch the last-reading time change after five seconds.</p>
+</li>
+<li>
+<p>Select <strong>Replacement</strong>. The button changes to <strong>Read</strong>. Watch the sensor and last-reading time for five seconds. <strong>What stopped working?</strong></p>
+</li>
+<li>
+<p>Look at the <strong>diff</strong>, a comparison that shows which lines changed. In this diff, <code>-</code> marks a removed line, <code>+</code> marks an added line, and <code>refresh();</code> has no change marker:</p>
+<pre><code class="language-diff">-button.textContent = &quot;Go&quot;;
++button.textContent = &quot;Read&quot;;
+ refresh();
+-setInterval(refresh, 5000);
+</code></pre>
+<p><code>button.textContent</code> sets the button label. <code>refresh()</code> asks for one reading when the page starts. <code>setInterval(refresh, 5000)</code> tells the browser to call <code>refresh</code> every 5,000 milliseconds, or five seconds. Without that last line, the page still gets an initial reading, but it no longer asks for new ones on its own. A stale reading is not proof the sensor broke.</p>
+</li>
+<li>
+<p>Select <strong>Fixed</strong>. A precise prompt for Codex would be: <strong>In <code>app.js</code>, restore the five-second refresh. Keep the Read label. Leave everything else unchanged.</strong> The diff from Replacement shows the timer coming back. Compare Fixed with Before: only the label differs. Watch the last-reading time advance without pressing the button.</p>
+</li>
+</ol>
+<h2 id="save-the-fix-and-send-it-to-github">Save the fix and send it to GitHub</h2>
+<p>Codex can edit files and, with your direction, use Git. <strong>Git</strong> compares files and records versions. <strong>GitHub</strong> hosts a copy of the repository online. A repository is a project tracked by Git, including its saved history. In the lab, the local repository stands in for the one on your Mac.</p>
+<table>
+<thead>
+<tr><th>Place</th><th>What it holds</th></tr>
+</thead>
+<tbody>
+<tr><td>Working folder</td><td>The files you are editing.</td></tr>
+<tr><td>Staging area (also called the index)</td><td>The versions of files selected for the next commit. Staging a file copies its current contents here; later edits do not update that copy.</td></tr>
+<tr><td>Latest local commit</td><td>The most recent snapshot saved in your local repository.</td></tr>
+<tr><td>GitHub</td><td>The latest commit sent to GitHub on the branch you are using.</td></tr>
+</tbody>
+</table>
+<p>Imagine you started with <strong>Go</strong> in all four places and just saved <strong>Read</strong> with the timer intact. Predict the label in each place after each step:</p>
+<ol>
+<li><strong>Stage <code>app.js</code>.</strong> Which version of the file will the next commit use?</li>
+<li><strong>Commit.</strong> This saves the staged snapshot locally. What label does GitHub still show?</li>
+<li><strong>Push.</strong> This sends the local commit to GitHub in the lab. What label does GitHub show now?</li>
+</ol>
+<h2 id="transfer-exercise-make-one-more-edit-after-staging">Transfer exercise: Make one more edit after staging</h2>
+<p>In the lab’s <strong>Predict and try</strong> section, start with <strong>Read</strong> and a working timer in all four places. Make a prediction, then use the action button to step through the changes.</p>
+<ol>
+<li>Edit the working label to <strong>Check</strong>.</li>
+<li>Stage <code>app.js</code>.</li>
+<li>Edit the working label again, this time to <strong>Scan</strong>. Do not stage it again.</li>
+<li>Commit the staged version, then push it.</li>
+</ol>
+<p><strong>Artifact:</strong> Record the label in each of the four places after the push. Add one sentence that explains why the working folder and GitHub can show different labels. Note how you checked that the dashboard still refreshes on its own.</p>
+<p><strong>Final challenge:</strong> Use the three controls to get <strong>Scan</strong> onto GitHub. Try a push first. What has to happen before a push can send your new label?</p>
+<h3 id="ask-codex-to-tutor-you">Ask Codex to tutor you</h3>
+<p>If you have Codex, open the extracted course folder, not your own project. Try this prompt:</p>
+<blockquote>
+<p>Read AGENTS.md and lessons/02.md. Tutor me through Lesson 02 one prediction at a time. Ask what evidence I saw in the lab. Don’t run commands or tell me the answer first.</p>
+</blockquote>
+<h3 id="hints">Hints</h3>
+<ul>
+<li>After your second edit, ask: <strong>When did I last stage <code>app.js</code>?</strong></li>
+<li>A commit reads the staging area. A push sends commits, not loose edits from the working folder.</li>
+<li>If the dashboard looks stuck, watch its last-reading time rather than waiting for the temperature itself to change.</li>
+</ul>
+<details>
+<summary>Answer key — open after you try</summary>
+<p>In the first exercise, staging and committing leave <strong>Go</strong> on GitHub. Only pushing the commit changes GitHub to <strong>Read</strong>. The timer works because you restored <code>setInterval(refresh, 5000)</code> and verified that the last-reading time advances without a click.</p>
+<table>
+<thead>
+<tr><th>Place after the transfer push</th><th>Label</th></tr>
+</thead>
+<tbody>
+<tr><td>Working folder</td><td><strong>Scan</strong></td></tr>
+<tr><td>Staging area</td><td><strong>Check</strong></td></tr>
+<tr><td>Latest local commit</td><td><strong>Check</strong></td></tr>
+<tr><td>GitHub</td><td><strong>Check</strong></td></tr>
+</tbody>
+</table>
+<p>You staged <strong>Check</strong> before editing to <strong>Scan</strong>. The commit saved <strong>Check</strong>, and the push sent that commit to GitHub. The staging area still contains <strong>Check</strong>, but it matches the latest commit, so there is no staged change left. <strong>Scan</strong> is an unstaged edit.</p>
+</details>
+
+<nav class="paging"><a href="01.html">← 01 · Beyond copy and paste</a><a href="03.html">Next: 03 · Set up a Mac</a></nav></article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>
