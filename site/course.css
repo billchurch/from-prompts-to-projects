@@ -52,6 +52,11 @@ pre code{font-size:inherit;color:var(--ink)}
 blockquote{border-left:4px solid var(--violet)}
 blockquote>:first-child{margin-top:0}blockquote>:last-child{margin-bottom:0}
 summary{color:var(--mint);cursor:pointer}
+.diagram{margin:28px auto;max-width:460px;border-color:var(--edge);box-shadow:none}
+.diagram svg{display:block;width:100%;height:auto}
+.detour{border-style:dashed;border-color:var(--violet)}
+.lesson.side{margin:0 0 18px;padding:14px 18px;border:1px dashed var(--violet);border-radius:12px}
+.lesson.side .eyebrow{margin:0 0 6px;color:var(--violet);font-size:.78rem}
 table{display:block;overflow:auto;border-collapse:collapse;font-size:.93rem}
 td,th{border:1px solid var(--edge);text-align:left;padding:10px 12px;min-width:9em}
 th{background:var(--panel)}

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 390" width="360" height="390">
+<rect width="360" height="390" rx="14" fill="#0b121f"/>
+<text x="20" y="28" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">oldest at the bottom</text>
+<rect x="66" y="80" width="280" height="70" rx="12" fill="#141f31" stroke="#ffba98" stroke-width="1.5"/>
+<text x="80" y="103" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="start">a9c4e21</text>
+<text x="80" y="123" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">Speed up polling</text>
+<text x="80" y="141" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">timer: 50</text>
+<circle cx="36" cy="115" r="10" fill="#ffba98" stroke="#0b121f" stroke-width="3"/>
+<path d="M36 126V196" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M30 190L36 198L42 190Z" fill="#bdc9dc"/>
+<rect x="66" y="174" width="280" height="70" rx="12" fill="#141f31" stroke="#405677" stroke-width="1.5"/>
+<text x="80" y="197" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="start">4f2b810</text>
+<text x="80" y="217" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">Rename Go button to Read</text>
+<text x="80" y="235" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">label: Read</text>
+<circle cx="36" cy="209" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<path d="M36 220V290" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M30 284L36 292L42 284Z" fill="#bdc9dc"/>
+<rect x="66" y="268" width="280" height="70" rx="12" fill="#141f31" stroke="#405677" stroke-width="1.5"/>
+<text x="80" y="291" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="start">1c8d044</text>
+<text x="80" y="311" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">Save working Go dashboard</text>
+<text x="80" y="329" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">first commit, no parent</text>
+<circle cx="36" cy="303" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<rect x="196" y="42" width="56" height="24" rx="8" fill="#0b121f" stroke="#76e4ce" stroke-width="1.5"/><text x="224.0" y="59" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#76e4ce" text-anchor="middle">main</text>
+<rect x="264" y="42" width="60" height="24" rx="8" fill="#0b121f" stroke="#c2b6ff" stroke-width="1.5"/><text x="294.0" y="59" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="middle">HEAD</text>
+<path d="M224 66V78" fill="none" stroke="#76e4ce" stroke-width="2"/>
+<path d="M218 72L224 80L230 72Z" fill="#76e4ce"/>
+<path d="M264 54H254" fill="none" stroke="#c2b6ff" stroke-width="2"/>
+<path d="M260 48L252 54L260 60Z" fill="#c2b6ff"/>
+<text x="20" y="374" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Each arrow points to the parent commit.</text>
+</svg>

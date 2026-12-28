@@ -16,6 +16,15 @@ const chapters=new Map([
 const outline=await read('README.md');
 const lessons=[...outline.matchAll(/^\| \[(\d\d) · (.+?)\]\(lessons\/\1\.md\) \| (.+) \|$/gm)].map(([,id,title,summary])=>({id,title,summary}));
 assert.equal(lessons.length,23);
+// Optional side pages: one README row plus detours/<slug>.md. They are never part of the lesson sequence.
+const detours=[...outline.matchAll(/^\| \[(.+?)\]\(detours\/([\w-]+)\.md\) \| \[(\d\d)\]\(lessons\/\3\.md\) \| (\d+) minutes \| (.+) \|$/gm)]
+  .map(([,title,slug,after,minutes,summary])=>({title,slug,after,minutes,summary}));
+assert.equal(detours.length,[...outline.matchAll(/\]\(detours\//g)].length,'Malformed detour row in README.md');
+for (const {slug,after} of detours) assert(lessons.some(l=>l.id===after),`Invalid lesson for detour ${slug}`);
+// Lesson and detour Markdown link to each other and to the README as .md files.
+const toHtml=html=>html.replaceAll('href="../README.md','href="../index.html')
+  .replace(/href="((?:\.\.\/(?:lessons|detours)\/)?[\w-]+)\.md(?=[#"])/g,'href="$1.html');
+const render=md=>toHtml(Bun.markdown.html(md.slice(md.indexOf('\n')),{tables:true,headings:{ids:true}}));
 assert.equal(new Set(Object.values(videos)).size,Object.keys(videos).length);
 for (const [id,video] of Object.entries(videos)) {
   assert(lessons.some(l=>l.id===id) && /^[\w-]{11}$/.test(video),`Invalid video for ${id}`);
@@ -54,13 +63,31 @@ for (const [i,{id,title,summary}] of lessons.entries()) {
   if (chapters.has(id)) catalog+=`<h3>${chapters.get(id)}</h3>`;
   const goal=Bun.markdown.html(summary).trim();
   catalog+=`<article class="lesson"><span class="number">${id}</span><div><h4><a href="lessons/${id}.html">${esc(title)}</a></h4>${goal}</div><div class="links">${watch(id)}${lab(id)}</div></article>\n`;
-  const body=Bun.markdown.html(md.slice(md.indexOf('\n')),{tables:true,headings:{ids:true}})
-    .replaceAll('href="../README.md','href="../index.html').replace(/href="(\d\d)\.md(?=[#"])/g,'href="$1.html');
+  for (const d of detours.filter(d=>d.after===id)) {
+    assert(md.includes(`](../detours/${d.slug}.md)`),`Lesson ${id} must link to detour ${d.slug}`);
+    catalog+=`<aside class="lesson side"><span class="number" aria-hidden="true">↳</span><div><p class="eyebrow">Optional detour · about ${d.minutes} minutes</p><h4><a href="detours/${d.slug}.html">${esc(d.title)}</a></h4>${Bun.markdown.html(d.summary).trim()}</div></aside>\n`;
+  }
+  const body=render(md).replaceAll('<blockquote>\n<p><strong>Optional detour','<blockquote class="detour">\n<p><strong>Optional detour');
   const adjacent=(lesson,label)=>lesson ? `<a href="${lesson.id}.html">${label} ${lesson.id} · ${esc(lesson.title)}</a>` : '<a href="../index.html#lessons">All lessons</a>';
   const content=`<article class="reading"><p class="eyebrow">Lesson ${id} / ${lessons.length}</p><h1>${esc(title)}</h1>
 <div class="actions">${watch(id)}${lab(id,'../')}</div>${body}
 <nav class="paging">${adjacent(lessons[i-1],'←')}${adjacent(lessons[i+1],'Next:')}</nav></article>`;
   await Bun.write(join(root,`lessons/${id}.html`),page(`${id} · ${title} | ${series}`,content,'../'));
 }
+for (const {title,slug,after,minutes} of detours) {
+  const md=await read(`detours/${slug}.md`);
+  assert(md.startsWith(`# ${title}\n`),slug);
+  assert(md.includes(`about ${minutes} minutes`),`${slug}: time differs from README.md`);
+  for (const back of [`](../lessons/${after}.md`,`](../exercises/${after}/index.html)`]) assert(md.includes(back),`${slug}: missing way back ${back}`);
+  let body=render(md);
+  // Diagrams are SVG files so GitHub can show them; inline them here with the Markdown alt text as their label.
+  for (const [tag,src,alt] of body.matchAll(/<p><img src="(img\/[\w-]+\.svg)" alt="([^"]*)"\s*\/?><\/p>/g)) {
+    const svg=(await read(`detours/${src}`)).replace(/ width="\d+" height="\d+">/,` role="img" aria-label="${alt}">`);
+    body=body.replace(tag,()=>`<figure class="diagram">${svg}</figure>`);
+  }
+  assert(!body.includes('<img '),`${slug}: diagram not inlined`);
+  const content=`<article class="reading"><h1>${esc(title)}</h1>${body}</article>`;
+  await Bun.write(join(root,`detours/${slug}.html`),page(`${title} | ${series}`,content,'../'));
+}
 await Bun.write(join(root,'index.html'),page(series,intro+overview+catalog+'</section>'));
-console.log(`Built ${lessons.length} lessons and ${Object.keys(videos).length} video links.`);
+console.log(`Built ${lessons.length} lessons, ${detours.length} detours and ${Object.keys(videos).length} video links.`);

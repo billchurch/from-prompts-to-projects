@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 400" width="360" height="400">
+<rect width="360" height="400" rx="14" fill="#0b121f"/>
+<path d="M60 340V90" fill="none" stroke="#76e4ce" stroke-width="3"/>
+<path d="M60 260C60 215 160 225 160 180" fill="none" stroke="#c2b6ff" stroke-width="3"/>
+<path d="M160 180C160 135 60 135 60 90" fill="none" stroke="#c2b6ff" stroke-width="3"/>
+<circle cx="60" cy="340" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="60" cy="260" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="60" cy="180" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="160" cy="180" r="10" fill="#c2b6ff" stroke="#0b121f" stroke-width="3"/>
+<circle cx="60" cy="90" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<text x="84" y="345" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Save Go</text>
+<text x="84" y="282" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Read label</text>
+<text x="84" y="185" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#f3f6fc" text-anchor="start">Setup</text>
+<text x="84" y="201" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#f3f6fc" text-anchor="start">notes</text>
+<text x="178" y="185" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#f3f6fc" text-anchor="start">Fahrenheit button</text>
+<text x="84" y="95" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#f3f6fc" text-anchor="start">Merge commit (two parents)</text>
+<rect x="32" y="30" width="56" height="24" rx="8" fill="#0b121f" stroke="#76e4ce" stroke-width="1.5"/><text x="60.0" y="47" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#76e4ce" text-anchor="middle">main</text>
+<path d="M60 54V76" fill="none" stroke="#76e4ce" stroke-width="2"/>
+<text x="20" y="382" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">main now has both pieces of work.</text>
+</svg>

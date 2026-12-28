@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="360" height="360">
+<rect width="360" height="360" rx="14" fill="#0b121f"/>
+<rect x="14" y="14" width="332" height="112" rx="12" fill="#141f31" stroke="#76e4ce" stroke-width="1.5"/>
+<text x="30" y="42" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">Your Mac</text>
+<text x="30" y="66" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Git, your files, and a repository</text>
+<text x="30" y="86" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">with its history</text>
+<rect x="30" y="94" width="190" height="24" rx="8" fill="#0b121f" stroke="#bdc9dc" stroke-width="1.5"/><text x="125.0" y="111" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#bdc9dc" text-anchor="middle">origin/main: last seen</text>
+<rect x="14" y="234" width="332" height="112" rx="12" fill="#141f31" stroke="#c2b6ff" stroke-width="1.5"/>
+<text x="30" y="262" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">GitHub</text>
+<text x="30" y="286" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Another copy of the repository,</text>
+<text x="30" y="306" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">plus web pages, issues,</text>
+<text x="30" y="326" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">and pull requests</text>
+<path d="M60 126V224" fill="none" stroke="#76e4ce" stroke-width="2"/>
+<path d="M54 224L60 232L66 224Z" fill="#76e4ce"/>
+<text x="74" y="175" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="600" fill="#76e4ce" text-anchor="start">push</text>
+<text x="74" y="194" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">send commits</text>
+<path d="M214 234V136" fill="none" stroke="#c2b6ff" stroke-width="2"/>
+<path d="M208 136L214 128L220 136Z" fill="#c2b6ff"/>
+<text x="228" y="175" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="600" fill="#c2b6ff" text-anchor="start">fetch / pull</text>
+<text x="228" y="194" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">get commits</text>
+</svg>

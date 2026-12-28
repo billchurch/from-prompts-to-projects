@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Git actually works | From Prompts to Projects</title>
+<link rel="stylesheet" href="../site/course.css">
+</head>
+<body>
+<header><nav><a class="brand" href="../index.html"><span aria-hidden="true">&gt;_</span> From Prompts to Projects</a><a href="../index.html#lessons">Lessons</a><a href="https://github.com/billchurch/from-prompts-to-projects">GitHub</a></nav></header>
+<main><article class="reading"><h1>How Git actually works</h1><p><strong>Optional detour · about 20 minutes · reading only.</strong> Nothing to install or type. No later lesson requires this page. Leave whenever you like: <a href="../lessons/02.html#save-the-fix-and-send-it-to-github">back to Lesson 02</a> or <a href="../exercises/02/index.html">its practice lab</a>.</p>
+<p>You have a sketch that works. You paste in a replacement from a chat, and something else stops working. So you start keeping copies: <code>monitor.ino</code>, <code>monitor_v2.ino</code>, <code>monitor_final.ino</code>, <code>monitor_final_REALLY.ino</code>. A week later, which one worked? What is different between them?</p>
+<p><strong>Git</strong> is a program that answers those questions. It runs on your computer and keeps a history of a project folder. You decide when to record a version. Later you can see what changed, when, and why, and bring an earlier version back.</p>
+<p>Git has a reputation for being hard. The commands have odd names, but the ideas under them are few. Learn the ideas and the commands become labels for things you can picture.</p>
+<ul>
+<li><a href="#where-git-came-from">Where Git came from</a></li>
+<li><a href="#commits-the-history">Commits: the history</a></li>
+<li><a href="#the-four-places">The four places</a></li>
+<li><a href="#branches-and-merging">Branches and merging</a></li>
+<li><a href="#undoing-things">Undoing things</a></li>
+<li><a href="#git-and-github">Git and GitHub</a></li>
+<li><a href="#working-with-an-agent">Working with an agent</a></li>
+<li><a href="#the-words-in-one-place">The words, in one place</a></li>
+</ul>
+<h2 id="where-git-came-from">Where Git came from</h2>
+<p>Linux is the operating system kernel inside most web servers, Android phones and Raspberry Pi boards. Linus Torvalds started it in 1991. A kernel that popular has a problem: a great many people send changes to it.</p>
+<p>For the first decade, people <a href="https://git-scm.com/book/en/v2/Getting-Started-A-Short-History-of-Git">passed changes around as patches and archive files</a>. A patch is a small file that says &quot;remove these lines, add those.&quot; In 2002 the project started using BitKeeper, a commercial version control system that its owner let the kernel developers use for free. In 2005, after a dispute, that free use was withdrawn.</p>
+<p>Torvalds did not find a replacement he was willing to use, so <a href="https://about.gitlab.com/blog/celebrating-gits-20th-anniversary-with-creator-linus-torvalds/">he wrote one</a>. He made Git's <a href="https://github.blog/open-source/git/git-turns-20-a-qa-with-linus-torvalds/">first commit on April 7, 2005</a>, and it was managing the kernel within weeks. Junio Hamano took over as Git's maintainer that summer.</p>
+<p>Why should you care, with one sketch and a small dashboard? Because the kernel's needs shaped the tool you're about to use:</p>
+<ul>
+<li><strong>Changes arrive from others, and someone has to check them.</strong> Git is good at showing exactly what a change does. That is what you need when the &quot;someone else&quot; is a coding agent.</li>
+<li><strong>People work apart and often offline.</strong> Your computer holds the whole history, not only the latest files. You don't need a server to save or inspect a version.</li>
+<li><strong>Many experiments happen at once.</strong> Starting a side line of work is quick and cheap.</li>
+</ul>
+<h2 id="commits-the-history">Commits: the history</h2>
+<p>A <strong>repository</strong> (or &quot;repo&quot;) is a project folder that Git is tracking, together with its saved history. The history lives in a hidden folder inside it, named <code>.git</code>. Delete <code>.git</code> and your files remain, but the local history is gone.</p>
+<p>A <strong>commit</strong> is one recorded version of the project. Picture a labelled box on a shelf. It holds:</p>
+<ul>
+<li>a <strong>snapshot</strong> of every tracked file as it was, not only the lines you changed</li>
+<li>who made it, and when</li>
+<li>a <strong>message</strong> saying why, such as <code>Rename Go button to Read</code></li>
+<li>a pointer to the commit before it, called its <strong>parent</strong></li>
+</ul>
+<p>(Git stores a file that didn't change only once, so all those snapshots take little room.)</p>
+<p>Each commit gets an ID computed from its contents, a long string that you usually see shortened, like <code>4f2b810</code>. Change anything in a commit and you get a different ID. When two computers show the same ID, they have the same snapshot and the same history behind it.</p>
+<p>Follow the parent pointers and you get a chain. That chain is your history. Here is the environment monitor after three commits, the last of which made a mistake: it reads the sensor every 50 milliseconds instead of every 5,000.</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 390" role="img" aria-label="Commit history, newest at the top. Commit a9c4e21, Speed up polling, has parent 4f2b810, Rename Go button to Read, whose parent is 1c8d044, Save working Go dashboard, the first commit. The label main points at a9c4e21 and HEAD marks main as the current branch.">
+<rect width="360" height="390" rx="14" fill="#0b121f"/>
+<text x="20" y="28" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">oldest at the bottom</text>
+<rect x="66" y="80" width="280" height="70" rx="12" fill="#141f31" stroke="#ffba98" stroke-width="1.5"/>
+<text x="80" y="103" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="start">a9c4e21</text>
+<text x="80" y="123" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">Speed up polling</text>
+<text x="80" y="141" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">timer: 50</text>
+<circle cx="36" cy="115" r="10" fill="#ffba98" stroke="#0b121f" stroke-width="3"/>
+<path d="M36 126V196" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M30 190L36 198L42 190Z" fill="#bdc9dc"/>
+<rect x="66" y="174" width="280" height="70" rx="12" fill="#141f31" stroke="#405677" stroke-width="1.5"/>
+<text x="80" y="197" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="start">4f2b810</text>
+<text x="80" y="217" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">Rename Go button to Read</text>
+<text x="80" y="235" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">label: Read</text>
+<circle cx="36" cy="209" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<path d="M36 220V290" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M30 284L36 292L42 284Z" fill="#bdc9dc"/>
+<rect x="66" y="268" width="280" height="70" rx="12" fill="#141f31" stroke="#405677" stroke-width="1.5"/>
+<text x="80" y="291" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="start">1c8d044</text>
+<text x="80" y="311" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">Save working Go dashboard</text>
+<text x="80" y="329" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">first commit, no parent</text>
+<circle cx="36" cy="303" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<rect x="196" y="42" width="56" height="24" rx="8" fill="#0b121f" stroke="#76e4ce" stroke-width="1.5"/><text x="224.0" y="59" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#76e4ce" text-anchor="middle">main</text>
+<rect x="264" y="42" width="60" height="24" rx="8" fill="#0b121f" stroke="#c2b6ff" stroke-width="1.5"/><text x="294.0" y="59" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="middle">HEAD</text>
+<path d="M224 66V78" fill="none" stroke="#76e4ce" stroke-width="2"/>
+<path d="M218 72L224 80L230 72Z" fill="#76e4ce"/>
+<path d="M264 54H254" fill="none" stroke="#c2b6ff" stroke-width="2"/>
+<path d="M260 48L252 54L260 60Z" fill="#c2b6ff"/>
+<text x="20" y="374" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Each arrow points to the parent commit.</text>
+</svg>
+</figure>
+<p>Two labels sit on top. <code>main</code> is the name of this line of work, a <strong>branch</strong>. <strong><code>HEAD</code></strong> is Git's &quot;you are here&quot; marker: it says which branch you're working on. When you commit, the new box points back to the old one, and <code>main</code> moves up to the new box.</p>
+<p>A <strong>diff</strong> is the difference between two versions. Git works it out when you ask, by comparing them:</p>
+<pre><code class="language-diff"> button.textContent = &quot;Read&quot;;
+ refresh();
+-setInterval(refresh, 5000);
++setInterval(refresh, 50);
+</code></pre>
+<p>A <code>-</code> line is in the older version only. A <code>+</code> line is in the newer one only. Other lines are unchanged.</p>
+<h2 id="the-four-places">The four places</h2>
+<p>This is the part that trips people up. Saving a file in your editor does <strong>not</strong> make a commit. Committing does <strong>not</strong> send anything to GitHub. A change travels through four places, and you move it each step of the way.</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 450" role="img" aria-label="Four places, top to bottom. Working folder, the files you edit, holds label Scan. git add copies to the staging area, the draft of the next commit, which holds Check. git commit records that draft in local commits, the history on your Mac, where the latest is Read. git push sends commits to GitHub, a copy online, where the latest is Go. All four can differ at the same time.">
+<rect width="360" height="450" rx="14" fill="#0b121f"/>
+<rect x="14" y="14" width="332" height="70" rx="12" fill="#141f31" stroke="#ffba98" stroke-width="1.5"/>
+<text x="30" y="42" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">Working folder</text>
+<text x="30" y="66" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Files you edit</text>
+<text x="330" y="42" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#ffba98" text-anchor="end">label: Scan</text>
+<path d="M70 84V126" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M64 122L70 130L76 122Z" fill="#bdc9dc"/>
+<text x="88" y="113" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">git add</text>
+<rect x="14" y="132" width="332" height="70" rx="12" fill="#141f31" stroke="#c2b6ff" stroke-width="1.5"/>
+<text x="30" y="160" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">Staging area</text>
+<text x="30" y="184" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Draft of the next commit</text>
+<text x="330" y="160" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="end">label: Check</text>
+<path d="M70 202V244" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M64 240L70 248L76 240Z" fill="#bdc9dc"/>
+<text x="88" y="231" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">git commit</text>
+<rect x="14" y="250" width="332" height="70" rx="12" fill="#141f31" stroke="#76e4ce" stroke-width="1.5"/>
+<text x="30" y="278" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">Local commits</text>
+<text x="30" y="302" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Saved history on your Mac</text>
+<text x="330" y="278" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#76e4ce" text-anchor="end">latest: Read</text>
+<path d="M70 320V362" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M64 358L70 366L76 358Z" fill="#bdc9dc"/>
+<text x="88" y="349" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">git push</text>
+<rect x="14" y="368" width="332" height="70" rx="12" fill="#141f31" stroke="#bdc9dc" stroke-width="1.5"/>
+<text x="30" y="396" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">GitHub</text>
+<text x="30" y="420" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">A copy online</text>
+<text x="330" y="396" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#bdc9dc" text-anchor="end">latest: Go</text>
+</svg>
+</figure>
+<ol>
+<li><strong>Working folder.</strong> The ordinary files you open and edit. Your editor and your agent change these.</li>
+<li><strong>Staging area</strong> (also called the <strong>index</strong>). A draft of your next commit. <code>git add app.js</code> copies the file, as it is <em>right now</em>, into the draft.</li>
+<li><strong>Local commits.</strong> <code>git commit</code> records the draft as a new commit on your computer.</li>
+<li><strong>GitHub.</strong> <code>git push</code> sends your new commits there.</li>
+</ol>
+<p>Why is there a draft at all? Suppose you fixed the button label and also fiddled with the timer while testing. You can stage the label fix, leave the experiment out, and make a commit that does one thing. Git can even stage some lines of a file and not others.</p>
+<p>The draft is a <strong>copy</strong>, not a bookmark. If you edit <code>app.js</code> after <code>git add</code>, the draft keeps the older contents until you add the file again. That is why the picture can show <code>Scan</code> in your folder and <code>Check</code> in the draft.</p>
+<p><code>git status</code> tells you where things stand. It lists files that are changed, staged, or <strong>untracked</strong> (new files Git has not been told about). Plain <code>git diff</code> shows what is in your folder but not yet staged. <code>git diff --staged</code> shows what the next commit would change.</p>
+<p>Some files should never be committed: passwords, Wi-Fi keys, logs. List their names in a file called <code>.gitignore</code> and Git leaves them alone. This only works for files Git isn't already tracking. A secret that has been committed stays in the history, even if you delete it in a later commit.</p>
+<p>One loop, start to finish:</p>
+<pre><code class="language-bash">git status                  # what has changed?
+git diff                    # show me the lines
+git add app.js              # put this file in the draft
+git diff --staged           # check the draft
+git commit -m &quot;Rename Go button to Read&quot;
+git push                    # send it to GitHub
+</code></pre>
+<p>A plain <code>git push</code> works after the project has been connected to GitHub. <a href="../lessons/07.html">Lesson 07</a> walks through that once.</p>
+<h2 id="branches-and-merging">Branches and merging</h2>
+<p>You want to add a Fahrenheit button. It might take a few tries, and you don't want a half-built button mixed into the version that works.</p>
+<p>A <strong>branch</strong> is a movable name that points at a commit. It is not a second copy of your project, which is why making one is instant. <code>git switch -c feature/fahrenheit</code> creates a branch where you are and moves you onto it. New commits move that name forward. <code>main</code> stays put.</p>
+<p>Meanwhile you can switch back to <code>main</code> and add some setup notes. Now the history forks:</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" role="img" aria-label="Branching. After the shared commits Save Go and Read label, the history splits. main continues with a commit called Setup notes. The branch feature/fahrenheit has its own commit called Fahrenheit button.">
+<rect width="360" height="330" rx="14" fill="#0b121f"/>
+<path d="M60 270V80" fill="none" stroke="#76e4ce" stroke-width="3"/>
+<path d="M60 190C60 150 160 170 160 130" fill="none" stroke="#c2b6ff" stroke-width="3"/>
+<circle cx="60" cy="270" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="60" cy="190" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="60" cy="80" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="160" cy="130" r="10" fill="#c2b6ff" stroke="#0b121f" stroke-width="3"/>
+<text x="84" y="275" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">1c8d044  Save Go</text>
+<text x="84" y="212" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">4f2b810  Read label</text>
+<text x="180" y="135" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#f3f6fc" text-anchor="start">Fahrenheit button</text>
+<text x="84" y="85" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#f3f6fc" text-anchor="start">Setup notes</text>
+<rect x="32" y="26" width="56" height="24" rx="8" fill="#0b121f" stroke="#76e4ce" stroke-width="1.5"/><text x="60.0" y="43" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#76e4ce" text-anchor="middle">main</text>
+<rect x="150" y="160" width="170" height="24" rx="8" fill="#0b121f" stroke="#c2b6ff" stroke-width="1.5"/><text x="235.0" y="177" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="middle">feature/fahrenheit</text>
+<path d="M160 160V144" fill="none" stroke="#c2b6ff" stroke-width="2"/>
+<path d="M60 50V66" fill="none" stroke="#76e4ce" stroke-width="2"/>
+<text x="20" y="312" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Two lines of work, one shared past.</text>
+</svg>
+</figure>
+<p><code>git switch main</code> rewrites the files in your working folder to match <code>main</code>. The Fahrenheit button disappears from your files, and <code>git switch feature/fahrenheit</code> brings it back. It was never lost, because you committed it.</p>
+<p>Commit or set aside your edits before switching. Uncommitted edits don't belong to any branch: Git carries them along with you, or refuses to switch if that would overwrite them.</p>
+<p><strong>Merging</strong> brings the work from one branch into another. Go to the branch that should receive it, then name the branch you want:</p>
+<pre><code class="language-bash">git switch main
+git merge feature/fahrenheit
+</code></pre>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 400" role="img" aria-label="Merging. The two lines of work join in a merge commit on main. It has two parents, Setup notes and Fahrenheit button, so main now has both.">
+<rect width="360" height="400" rx="14" fill="#0b121f"/>
+<path d="M60 340V90" fill="none" stroke="#76e4ce" stroke-width="3"/>
+<path d="M60 260C60 215 160 225 160 180" fill="none" stroke="#c2b6ff" stroke-width="3"/>
+<path d="M160 180C160 135 60 135 60 90" fill="none" stroke="#c2b6ff" stroke-width="3"/>
+<circle cx="60" cy="340" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="60" cy="260" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="60" cy="180" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="160" cy="180" r="10" fill="#c2b6ff" stroke="#0b121f" stroke-width="3"/>
+<circle cx="60" cy="90" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<text x="84" y="345" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Save Go</text>
+<text x="84" y="282" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Read label</text>
+<text x="84" y="185" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#f3f6fc" text-anchor="start">Setup</text>
+<text x="84" y="201" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#f3f6fc" text-anchor="start">notes</text>
+<text x="178" y="185" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#f3f6fc" text-anchor="start">Fahrenheit button</text>
+<text x="84" y="95" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#f3f6fc" text-anchor="start">Merge commit (two parents)</text>
+<rect x="32" y="30" width="56" height="24" rx="8" fill="#0b121f" stroke="#76e4ce" stroke-width="1.5"/><text x="60.0" y="47" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#76e4ce" text-anchor="middle">main</text>
+<path d="M60 54V76" fill="none" stroke="#76e4ce" stroke-width="2"/>
+<text x="20" y="382" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">main now has both pieces of work.</text>
+</svg>
+</figure>
+<p>Git compares both sides with their last shared commit and combines the changes. The result is a <strong>merge commit</strong> with two parents. If <code>main</code> had not moved since you branched, there would be nothing to combine, and Git would by default just slide <code>main</code> forward. That is called a <strong>fast-forward</strong>.</p>
+<p>If both sides changed the same lines in different ways, Git stops and reports a <strong>merge conflict</strong>. Nothing is broken. It marks both versions in the file and waits for you to choose. You edit the file, stage it and commit. Or you back out with <code>git merge --abort</code>.</p>
+<p>A merge with no conflict only means the text fitted together. You still need to run the dashboard and check that it works.</p>
+<h2 id="undoing-things">Undoing things</h2>
+<p>&quot;Undo&quot; means different things depending on how far the change has travelled.</p>
+<table>
+<thead>
+<tr><th>Where the mistake is</th><th>What to do</th></tr>
+</thead>
+<tbody>
+<tr><td>Edited, not staged</td><td><code>git restore app.js</code> puts back the staged copy. <strong>Your unstaged edits are gone for good.</strong></td></tr>
+<tr><td>Staged, not committed</td><td><code>git restore --staged app.js</code> takes it out of the draft. Your file is not touched.</td></tr>
+<tr><td>Committed</td><td><code>git revert</code> adds a new commit that applies the opposite change.</td></tr>
+</tbody>
+</table>
+<p>A <strong>revert</strong> does not erase the mistake. It records the fix on top:</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 322" role="img" aria-label="Revert. A new commit, 7d3f109, sits on top of a9c4e21, the commit that sped up polling, and sets the timer back to 5000. Both the mistake and the fix remain in the history.">
+<rect width="360" height="322" rx="14" fill="#0b121f"/>
+<rect x="66" y="44" width="280" height="70" rx="12" fill="#141f31" stroke="#76e4ce" stroke-width="1.5"/>
+<text x="80" y="67" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="start">7d3f109</text>
+<text x="80" y="87" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">Revert "Speed up polling"</text>
+<text x="80" y="105" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">timer: 5000 again</text>
+<circle cx="36" cy="79" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<text x="332" y="67" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#76e4ce" text-anchor="end">new</text>
+<path d="M36 90V160" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M30 154L36 162L42 154Z" fill="#bdc9dc"/>
+<rect x="66" y="138" width="280" height="70" rx="12" fill="#141f31" stroke="#ffba98" stroke-width="1.5"/>
+<text x="80" y="161" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="start">a9c4e21</text>
+<text x="80" y="181" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">Speed up polling</text>
+<text x="80" y="199" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">timer: 50 (still recorded)</text>
+<circle cx="36" cy="173" r="10" fill="#ffba98" stroke="#0b121f" stroke-width="3"/>
+<path d="M36 184V254" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M30 248L36 256L42 248Z" fill="#bdc9dc"/>
+<rect x="66" y="232" width="280" height="70" rx="12" fill="#141f31" stroke="#405677" stroke-width="1.5"/>
+<text x="80" y="255" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="start">4f2b810</text>
+<text x="80" y="275" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">Rename Go button to Read</text>
+<text x="80" y="293" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">timer: 5000</text>
+<circle cx="36" cy="267" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<text x="20" y="28" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Undo by adding, not erasing</text>
+</svg>
+</figure>
+<p>This is safe even after a push, because anyone who has your old commits can add the new one. You may also meet <code>git reset</code>, which moves a branch backwards and can throw work away. Leave it alone until you understand it, especially <code>git reset --hard</code>.</p>
+<p>The rule behind all of this: <strong>Git can reliably bring back what you committed.</strong> Edits you never committed have no such safety net.</p>
+<h2 id="git-and-github">Git and GitHub</h2>
+<p>They are two different things.</p>
+<p><strong>Git</strong> is the program on your computer. It records history and needs no account or internet connection. <strong>GitHub</strong> is a website, run by a company, that stores copies of Git repositories and adds tools for working together. Git came out in 2005 and GitHub in 2008. Other services, such as GitLab, do a similar job.</p>
+<p>A <strong>remote</strong> is a saved link from your repository to another copy. By convention, the first one is called <code>origin</code>.</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" role="img" aria-label="Your Mac has Git, your files and a repository with its history, plus origin/main, its note of where GitHub's main was last seen. GitHub has another copy of the repository plus web pages, issues and pull requests. push sends commits from your Mac to GitHub. fetch or pull gets commits from GitHub.">
+<rect width="360" height="360" rx="14" fill="#0b121f"/>
+<rect x="14" y="14" width="332" height="112" rx="12" fill="#141f31" stroke="#76e4ce" stroke-width="1.5"/>
+<text x="30" y="42" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">Your Mac</text>
+<text x="30" y="66" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Git, your files, and a repository</text>
+<text x="30" y="86" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">with its history</text>
+<rect x="30" y="94" width="190" height="24" rx="8" fill="#0b121f" stroke="#bdc9dc" stroke-width="1.5"/><text x="125.0" y="111" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#bdc9dc" text-anchor="middle">origin/main: last seen</text>
+<rect x="14" y="234" width="332" height="112" rx="12" fill="#141f31" stroke="#c2b6ff" stroke-width="1.5"/>
+<text x="30" y="262" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">GitHub</text>
+<text x="30" y="286" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Another copy of the repository,</text>
+<text x="30" y="306" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">plus web pages, issues,</text>
+<text x="30" y="326" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">and pull requests</text>
+<path d="M60 126V224" fill="none" stroke="#76e4ce" stroke-width="2"/>
+<path d="M54 224L60 232L66 224Z" fill="#76e4ce"/>
+<text x="74" y="175" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="600" fill="#76e4ce" text-anchor="start">push</text>
+<text x="74" y="194" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">send commits</text>
+<path d="M214 234V136" fill="none" stroke="#c2b6ff" stroke-width="2"/>
+<path d="M208 136L214 128L220 136Z" fill="#c2b6ff"/>
+<text x="228" y="175" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="600" fill="#c2b6ff" text-anchor="start">fetch / pull</text>
+<text x="228" y="194" font-family="system-ui,sans-serif" font-size="12.5" font-weight="400" fill="#bdc9dc" text-anchor="start">get commits</text>
+</svg>
+</figure>
+<ul>
+<li><strong>Push</strong> sends your new commits to the remote.</li>
+<li><strong>Fetch</strong> downloads new commits without changing your working files.</li>
+<li><strong>Pull</strong> fetches, then brings those commits into your current branch. It can meet a merge conflict.</li>
+<li><strong>Clone</strong> makes a new copy of a repository, history included, on a computer that doesn't have it yet.</li>
+</ul>
+<p>Nothing syncs by itself. If GitHub has commits you don't have, it rejects your push until you bring them in. If you haven't pushed, your work exists only on your computer, and a dead disk takes it with it.</p>
+<p>A <strong>pull request</strong> is a GitHub page that proposes merging one branch into another. People can read the diff and discuss it before it goes into <code>main</code>. It is GitHub's feature, not Git's. After you merge one on GitHub, run <code>git pull</code> on <code>main</code> to get the result onto your computer.</p>
+<h2 id="working-with-an-agent">Working with an agent</h2>
+<p>When you copy from a chat, you are the gatekeeper: nothing changes until you paste. An agent such as Codex edits your files directly, sometimes several at once, and can run commands. You need a way to see what it did. Git gives you one.</p>
+<ol>
+<li><strong>Save a known good version first.</strong> Check that the dashboard works, then commit. <code>git status</code> should say the working tree is clean. Now every later change stands out.</li>
+<li><strong>Try it on a branch.</strong> <code>git switch -c feature/fahrenheit</code> before you ask. If you don't like the result, <code>main</code> still has the working version.</li>
+<li><strong>Read what changed.</strong> Don't rely on the agent's summary. Run <code>git status</code> for new, changed and deleted files, and <code>git diff</code> for the lines. Plain <code>git diff</code> leaves out new untracked files, so open those too. If the agent has staged or committed, compare against your good commit instead: <code>git diff 4f2b810</code>.</li>
+<li><strong>Test, then commit.</strong> Small commits mean that undoing one mistake doesn't undo a day of work.</li>
+<li><strong>Undo with care.</strong> Discard the edits you don't want, or revert the commit that broke things.</li>
+</ol>
+<p>Ask for a change like this, and the diff is how you check the answer:</p>
+<blockquote>
+<p>Add a Fahrenheit button. Change only <code>app.js</code>. Don't commit or push. Then show me the diff.</p>
+</blockquote>
+<p>Know what Git does <strong>not</strong> cover:</p>
+<ul>
+<li>It can't reverse things that happened outside your files: a program installed, a database row deleted, firmware uploaded to a board, a message sent.</li>
+<li>It doesn't protect untracked or ignored files.</li>
+<li>A branch is not a separate folder or a sandbox. An agent on a branch can still touch anything it has permission to touch.</li>
+<li>An agent can run Git commands too. Read any command before you approve it, above all ones containing <code>reset</code>, <code>restore</code>, <code>clean</code> or <code>--force</code>.</li>
+</ul>
+<h2 id="the-words-in-one-place">The words, in one place</h2>
+<p>Don't memorize these. Come back when a word stops you.</p>
+<h3 id="things">Things</h3>
+<table>
+<thead>
+<tr><th>Word</th><th>In the monitor project</th></tr>
+</thead>
+<tbody>
+<tr><td>Repository</td><td>The monitor folder and its saved history.</td></tr>
+<tr><td>Working folder</td><td>The <code>app.js</code> you have open.</td></tr>
+<tr><td>Staging area (index)</td><td>The draft of the next commit.</td></tr>
+<tr><td>Commit</td><td><code>Rename Go button to Read</code>: a snapshot, with a message and a parent.</td></tr>
+<tr><td>Branch</td><td><code>main</code>, or <code>feature/fahrenheit</code>: a name that points at a commit.</td></tr>
+<tr><td>HEAD</td><td>&quot;You are here&quot;: usually the branch you're on.</td></tr>
+<tr><td>Remote</td><td><code>origin</code>, the link to your copy on GitHub.</td></tr>
+<tr><td>Pull request</td><td>A proposal on GitHub to merge the Fahrenheit branch.</td></tr>
+</tbody>
+</table>
+<h3 id="actions">Actions</h3>
+<table>
+<thead>
+<tr><th>Command</th><th>What you're saying</th></tr>
+</thead>
+<tbody>
+<tr><td><code>git init</code></td><td>Start tracking this folder.</td></tr>
+<tr><td><code>git clone</code></td><td>Copy that repository here.</td></tr>
+<tr><td><code>git status</code></td><td>Where do things stand?</td></tr>
+<tr><td><code>git diff</code></td><td>Show me the changed lines.</td></tr>
+<tr><td><code>git add</code></td><td>Put this version in the draft.</td></tr>
+<tr><td><code>git commit</code></td><td>Record the draft.</td></tr>
+<tr><td><code>git log</code></td><td>Show me the history.</td></tr>
+<tr><td><code>git switch</code></td><td>Move to another branch.</td></tr>
+<tr><td><code>git merge</code></td><td>Bring that branch's work into this one.</td></tr>
+<tr><td><code>git restore</code></td><td>Put this file back (can discard edits).</td></tr>
+<tr><td><code>git revert</code></td><td>Make a new commit that undoes an old one.</td></tr>
+<tr><td><code>git push</code></td><td>Send my commits.</td></tr>
+<tr><td><code>git fetch</code></td><td>Get new commits, but leave my files alone.</td></tr>
+<tr><td><code>git pull</code></td><td>Get new commits and bring them into my branch.</td></tr>
+</tbody>
+</table>
+<h2 id="check-your-picture">Check your picture</h2>
+<p>Answer out loud before you open the key.</p>
+<ol>
+<li>You change the label, save the file and run <code>git push</code>. Does GitHub show the new label?</li>
+<li>You run <code>git add app.js</code>, then edit the file again and commit. Which version is in the commit?</li>
+<li>An agent's change broke the timer, and you have already committed and pushed it. How do you get the timer back without rewriting history?</li>
+</ol>
+<details>
+<summary>Answers — open after you try</summary>
+<ol>
+<li>No. Push sends commits, and you haven't made one.</li>
+<li>The version you staged. The later edit is still waiting in your working folder.</li>
+<li>Use <code>git revert</code> on the bad commit, check the result, then push the new commit.</li>
+</ol>
+</details>
+<p>That's the foundation. Now go back to <a href="../lessons/02.html#save-the-fix-and-send-it-to-github">Lesson 02</a> and try it in the <a href="../exercises/02/index.html">practice lab</a>. Lessons <a href="../lessons/05.html">05</a> to <a href="../lessons/08.html">08</a> have you do all of this with your own hands, and <a href="../lessons/18.html">Lesson 18</a> puts a change on a branch.</p>
+</article></main>
+<footer><span>From Prompts to Projects · Bill Church</span><a href="https://github.com/billchurch/from-prompts-to-projects/archive/refs/heads/main.zip">Download ZIP</a><a href="https://github.com/billchurch/from-prompts-to-projects">Course repository</a></footer>
+</body></html>

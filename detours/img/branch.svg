@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" width="360" height="330">
+<rect width="360" height="330" rx="14" fill="#0b121f"/>
+<path d="M60 270V80" fill="none" stroke="#76e4ce" stroke-width="3"/>
+<path d="M60 190C60 150 160 170 160 130" fill="none" stroke="#c2b6ff" stroke-width="3"/>
+<circle cx="60" cy="270" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="60" cy="190" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="60" cy="80" r="10" fill="#76e4ce" stroke="#0b121f" stroke-width="3"/>
+<circle cx="160" cy="130" r="10" fill="#c2b6ff" stroke="#0b121f" stroke-width="3"/>
+<text x="84" y="275" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">1c8d044  Save Go</text>
+<text x="84" y="212" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">4f2b810  Read label</text>
+<text x="180" y="135" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#f3f6fc" text-anchor="start">Fahrenheit button</text>
+<text x="84" y="85" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#f3f6fc" text-anchor="start">Setup notes</text>
+<rect x="32" y="26" width="56" height="24" rx="8" fill="#0b121f" stroke="#76e4ce" stroke-width="1.5"/><text x="60.0" y="43" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#76e4ce" text-anchor="middle">main</text>
+<rect x="150" y="160" width="170" height="24" rx="8" fill="#0b121f" stroke="#c2b6ff" stroke-width="1.5"/><text x="235.0" y="177" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="middle">feature/fahrenheit</text>
+<path d="M160 160V144" fill="none" stroke="#c2b6ff" stroke-width="2"/>
+<path d="M60 50V66" fill="none" stroke="#76e4ce" stroke-width="2"/>
+<text x="20" y="312" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Two lines of work, one shared past.</text>
+</svg>

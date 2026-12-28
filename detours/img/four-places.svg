@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 450" width="360" height="450">
+<rect width="360" height="450" rx="14" fill="#0b121f"/>
+<rect x="14" y="14" width="332" height="70" rx="12" fill="#141f31" stroke="#ffba98" stroke-width="1.5"/>
+<text x="30" y="42" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">Working folder</text>
+<text x="30" y="66" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Files you edit</text>
+<text x="330" y="42" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#ffba98" text-anchor="end">label: Scan</text>
+<path d="M70 84V126" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M64 122L70 130L76 122Z" fill="#bdc9dc"/>
+<text x="88" y="113" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">git add</text>
+<rect x="14" y="132" width="332" height="70" rx="12" fill="#141f31" stroke="#c2b6ff" stroke-width="1.5"/>
+<text x="30" y="160" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">Staging area</text>
+<text x="30" y="184" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Draft of the next commit</text>
+<text x="330" y="160" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#c2b6ff" text-anchor="end">label: Check</text>
+<path d="M70 202V244" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M64 240L70 248L76 240Z" fill="#bdc9dc"/>
+<text x="88" y="231" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">git commit</text>
+<rect x="14" y="250" width="332" height="70" rx="12" fill="#141f31" stroke="#76e4ce" stroke-width="1.5"/>
+<text x="30" y="278" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">Local commits</text>
+<text x="30" y="302" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">Saved history on your Mac</text>
+<text x="330" y="278" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#76e4ce" text-anchor="end">latest: Read</text>
+<path d="M70 320V362" fill="none" stroke="#bdc9dc" stroke-width="2"/>
+<path d="M64 358L70 366L76 358Z" fill="#bdc9dc"/>
+<text x="88" y="349" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="600" fill="#f3f6fc" text-anchor="start">git push</text>
+<rect x="14" y="368" width="332" height="70" rx="12" fill="#141f31" stroke="#bdc9dc" stroke-width="1.5"/>
+<text x="30" y="396" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc" text-anchor="start">GitHub</text>
+<text x="30" y="420" font-family="system-ui,sans-serif" font-size="13" font-weight="400" fill="#bdc9dc" text-anchor="start">A copy online</text>
+<text x="330" y="396" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="600" fill="#bdc9dc" text-anchor="end">latest: Go</text>
+</svg>

@@ -46,10 +46,20 @@ Each lesson ends with something you can show. You can start in a browser without
 | [22 · Bring your own sketch](lessons/22.md) | Keep the original intact. Migrate a copy from Arduino IDE, exclude credentials and compare builds. |
 | [23 · Work independently](lessons/23.md) | Take a new feature from issue to merge. Clone into a clean folder and rebuild using only your documentation. |
 
+## Optional detours
+
+Side reading for when you want the bigger picture. No lesson depends on it.
+
+| Detour | From lesson | Time | What you'll get |
+| --- | --- | --- | --- |
+| [How Git actually works](detours/git.md) | [02](lessons/02.md) | 20 minutes | A picture of commits, branches and GitHub, and why they matter when an agent edits your files. |
+
 ## Optional hardware extension
 
 Replace the simulator with a physical ESP32. Compare the board's local status page with the dashboard on your Mac. Record what you tested on the device separately from what compiled.
 
 ## Updating the site
 
-Edit the lesson Markdown and the outline above. Add only shareable YouTube video IDs to `site/videos.json`, keyed by two-digit lesson number. Run `bun site/build.mjs` and include the generated `index.html` and `lessons/*.html` with your changes. The videos stay on YouTube.
+Edit the lesson Markdown and the outline above. Add only shareable YouTube video IDs to `site/videos.json`, keyed by two-digit lesson number. Run `bun site/build.mjs` and include the generated `index.html`, `lessons/*.html` and `detours/*.html` with your changes. The videos stay on YouTube.
+
+To add a detour, write `detours/name.md` with a matching title, add its row to **Optional detours** above, and link to it from that lesson. The page must link back to the lesson and its lab; the build checks both. Put any diagrams in `detours/img/` as SVG files with a `viewBox` about 360 wide, and describe each one in its Markdown alt text.
