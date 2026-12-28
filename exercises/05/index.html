@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice 05 · From Prompts to Projects</title>
+<link rel="stylesheet" href="../lab.css">
+<main>
+  <header><a href="../../lessons/05.md">Lesson 05</a><span>From Prompts to Projects</span></header>
+  <h1 id="title"></h1><p id="intro"></p>
+  <section>
+    <div id="position"></div><h2 id="prompt" tabindex="-1"></h2>
+    <pre id="evidence"></pre><div id="choices"></div>
+    <p id="feedback" role="status"></p>
+    <footer><button id="reset">Start over</button><button id="next" hidden>Next</button></footer>
+  </section>
+  <noscript>Enable JavaScript for the interactive exercise, or follow the written lesson.</noscript>
+</main>
+<script type="application/json" id="lab-data">{"title":"Start a repository: Read the status","intro":"You're about to initialize a Git repository for a three-line dashboard fragment. Check your folder before you write anything, then see what Git knows about your files.","steps":[{"prompt":"You were about to run git init -b main. What should you do first?","artifact":"$ pwd\n/Users/you/Developer\n$ ls\nmonitor-practice    weekend-sketches","choices":[{"text":"Initialize here and save both projects together","feedback":"That would create Git records at the parent level, not just for the practice folder."},{"text":"Enter monitor-practice, verify the path, then initialize there","feedback":"Yes. Git initializes the current folder. Verify the location before creating .git."},{"text":"Open GitHub before running git init","feedback":"Initialization happens on your Mac. GitHub can't correct the working folder in Terminal."}],"correct":1},{"prompt":"What happened to app.js when you ran git init?","artifact":"$ git status\nOn branch main\n\nNo commits yet\n\nUntracked files:\n  app.js","choices":[{"text":"Git took its first snapshot of app.js","feedback":"No commits yet means Git hasn't saved a snapshot."},{"text":"Git deleted app.js","feedback":"Untracked describes how Git treats the file, not whether it exists. Status found it on disk."},{"text":"The file is still on disk, but Git hasn't recorded a version","feedback":"Yes. Git created repository records without staging or committing app.js."}],"correct":2},{"prompt":"Which files would plain short status list after these rules take effect?","artifact":"Files on disk:\n.DS_Store\n.gitignore\napp.js\ndebug.log\n\nContents of .gitignore:\n.DS_Store\n*.log","choices":[{"text":".gitignore and app.js","feedback":"Yes. Neither matches the rules. Both are still untracked and listed with ??, including the rules file itself."},{"text":"Only app.js","feedback":"Git doesn't ignore .gitignore by default. Its name starts with a dot, but neither rule matches it."},{"text":"All four files","feedback":"Plain status omits untracked files that match an ignore rule. Add --ignored to display them."}],"correct":0},{"prompt":"You create second.log. Where should it appear?","artifact":"$ git status --short --ignored\n?? .gitignore\n?? app.js\n!! .DS_Store\n!! debug.log\n\nRule on line 2: *.log","choices":[{"text":"As ?? second.log in both status outputs","feedback":"The rule matches names that end in .log, not just debug.log."},{"text":"As !! second.log with --ignored, and absent from plain status","feedback":"Yes. The wildcard matches the new name; neither command deletes the file."},{"text":"Nowhere, including on disk","feedback":"Ignore rules control what Git normally lists and offers to add. They don't remove files from your Mac."}],"correct":1}],"finish":"Run both status commands in monitor-practice after creating second.log. Keep your status evidence in notes outside the folder. Remove only the extra log you made, leaving main with no commits, .gitignore and app.js untracked, and .DS_Store and debug.log ignored. Keep Go and the five-second timer intact for Lesson 06."}</script>
+<script src="../lab.js"></script>
+</html>

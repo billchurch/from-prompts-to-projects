@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice 20 · From Prompts to Projects</title>
+<link rel="stylesheet" href="../lab.css">
+<main>
+  <header><a href="../../lessons/20.md">Lesson 20</a><span>From Prompts to Projects</span></header>
+  <h1 id="title"></h1><p id="intro"></p>
+  <section>
+    <div id="position"></div><h2 id="prompt" tabindex="-1"></h2>
+    <pre id="evidence"></pre><div id="choices"></div>
+    <p id="feedback" role="status"></p>
+    <footer><button id="reset">Start over</button><button id="next" hidden>Next</button></footer>
+  </section>
+  <noscript>Enable JavaScript for the interactive exercise, or follow the written lesson.</noscript>
+</main>
+<script type="application/json" id="lab-data">{"title":"Would you merge this?","intro":"You reviewed feature/fahrenheit. Use the evidence to decide whether this exact commit can go onto main.","steps":[{"prompt":"What should the Fahrenheit column show for these three known readings?","artifact":"Celsius input:     0 | 20 | 100\nFahrenheit shown: ? |  ? |   ?\nRule: F = (C × 9/5) + 32","choices":[{"text":"0°F, 36°F, 180°F","feedback":"These multiply by nine fifths but leave out the 32-degree offset."},{"text":"32°F, 68°F, 212°F","feedback":"Correct. Zero Celsius is real data; it displays as 32°F."},{"text":"32°F, 52°F, 132°F","feedback":"These add 32 but miss the change in scale."}],"correct":1},{"prompt":"You toggled to Fahrenheit. Which layer still violates the contract?","artifact":"POST input: temperature_c = 20\nDashboard: 68°F\nGET after restart, same sensor and row: temperature_c = 68","choices":[{"text":"The server's Celsius data contract","feedback":"Correct. The display matches, but the same record must still return 20 as Celsius."},{"text":"The Fahrenheit conversion in the browser","feedback":"68°F is correct for 20°C; the incorrect value here is the API field."},{"text":"Nothing; it still shows the right number","feedback":"The API reports 68 as Celsius. A correct-looking screen doesn't excuse the wrong raw value."}],"correct":0},{"prompt":"The author fixed the API bug. Do the checks support merging the new head yet?","artifact":"Head: a21b123\nLocal automated Celsius check: PASS on a21b123\nGitHub: server-tests pending on a21b123\nPrevious revision: all checks passed","choices":[{"text":"Yes, the previous checks are green","feedback":"Those checks ran on another commit. They don't establish the new revision's result."},{"text":"Yes, a pending check is not a failure","feedback":"Pending is not a pass either. The remote job has yet to finish."},{"text":"No, wait for the new head check and read its result","feedback":"Correct. Verify the same commit you intend to merge."}],"correct":2},{"prompt":"You're the only contributor. All checks are green and the repository does not require a second reviewer. What next?","artifact":"Head verified: a21b123\nBrowser: 32°F, 68°F, 212°F\nAPI: Celsius preserved\nRules: squash allowed, no required peer review","choices":[{"text":"Submit an official GitHub approval on your own pull request","feedback":"GitHub doesn't let an author approve their own pull request."},{"text":"Record your human sign-off, squash merge the verified head, then update local main","feedback":"Correct. The comment records your decision; the squash adds a single feature commit on main."},{"text":"Merge without reading the evidence because the checks are green","feedback":"Passing checks cover only what they measure. You still decide whether the feature does what you asked for."}],"correct":1}],"finish":"Write a short verification note for a real pull request. Include the commit ID, one browser result, one raw-data result, and your decision."}</script>
+<script src="../lab.js"></script>
+</html>

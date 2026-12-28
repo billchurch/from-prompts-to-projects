@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice 19 · From Prompts to Projects</title>
+<link rel="stylesheet" href="../lab.css">
+<main>
+  <header><a href="../../lessons/19.md">Lesson 19</a><span>From Prompts to Projects</span></header>
+  <h1 id="title"></h1><p id="intro"></p>
+  <section>
+    <div id="position"></div><h2 id="prompt" tabindex="-1"></h2>
+    <pre id="evidence"></pre><div id="choices"></div>
+    <p id="feedback" role="status"></p>
+    <footer><button id="reset">Start over</button><button id="next" hidden>Next</button></footer>
+  </section>
+  <noscript>Enable JavaScript for the interactive exercise, or follow the written lesson.</noscript>
+</main>
+<script type="application/json" id="lab-data">{"title":"Review a Fahrenheit patch","intro":"The open PR passes a room-temperature check. Read what the patch actually proposes before you decide what to keep.","steps":[{"prompt":"Which file should you investigate first for a scope problem?","artifact":"$ gh pr diff --name-only\nsimulator.py\nweb/app.js\n\nPR scope: switch C and F in the browser only.","choices":[{"text":"simulator.py, because the simulator shouldn't need to change","feedback":"Check the actual simulator hunk before deciding. A temperature display option need not change the reading source."},{"text":"web/app.js, because frontend code can't convert temperatures","feedback":"The frontend is exactly where a display-only conversion belongs."},{"text":"Neither, because the room-temperature check passed","feedback":"One known temperature does not explain why an unrelated file is in the PR."}],"correct":0},{"prompt":"What should happen to this hunk in the Fahrenheit PR?","artifact":"--- a/simulator.py\n+++ b/simulator.py\n-time.sleep(5)\n+time.sleep(10)","choices":[{"text":"Keep it; Fahrenheit needs a slower simulator","feedback":"The unit switch only changes how the browser displays a reading. The repeat interval does not enter the conversion."},{"text":"Delete the sleep so the simulator never waits","feedback":"That would also change the simulator's behavior. The feature doesn't require any timing change."},{"text":"Restore five seconds and consider slower readings separately","feedback":"This restores the branch's original simulator behavior and keeps the PR about the display."}],"correct":2},{"prompt":"What should a fresh, read-only reviewer report for tempC = null?","artifact":"+const n = Number(tempC);\n+const displayed = unit === 'F' ? n * 9 / 5 + 32 : n;\n+return `${displayed.toFixed(1)} °${unit}`;","choices":[{"text":"The helper throws on null, so no change is needed","feedback":"Number(null) returns zero instead of throwing or preserving the missing value."},{"text":"It shows 32.0 °F; guard the missing value before conversion","feedback":"Missing is not zero Celsius. Return the dashboard's existing missing label before converting."},{"text":"It shows 0.0 °F; change the conversion offset","feedback":"The offset is correct. The bug is treating a missing sample as zero Celsius."}],"correct":1},{"prompt":"After you push this correction to the same branch, what will GitHub show?","artifact":"PR #4: OPEN from feature/fahrenheit into main\nCommit 1: Changed web/app.js and simulator.py\nCommit 2: Fixed null guard; restored original simulator.py","choices":[{"text":"The same PR, with only web/app.js in Files changed","feedback":"The PR follows the branch tip. Both commits remain, but the restored file drops out of the net diff."},{"text":"A new PR for Commit 2","feedback":"The new commit updates the current PR when pushed to its head branch."},{"text":"The old file list because the PR was opened before the correction","feedback":"An open PR draws its diff from the current head of the branch, not a snapshot taken when it opened."}],"correct":0}],"finish":"Review your own PR, get a second reading in a fresh Codex session, and save the decisions with one cited line of evidence. Leave the same PR open for Lesson 20."}</script>
+<script src="../lab.js"></script>
+</html>

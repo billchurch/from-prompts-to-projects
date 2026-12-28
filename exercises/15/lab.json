@@ -1,0 +1,47 @@
+{
+  "title": "Collect readings",
+  "intro": "Start with an empty test database. Follow a reading from POST to SQLite, then decide which checks would prove that it survived a restart.",
+  "steps": [
+    {
+      "prompt": "What should the server return after storing this reading?",
+      "artifact": "POST /readings\n{\"sensor_id\":\"desk\",\"temperature_c\":20,\"humidity_pct\":45,\"pressure_hpa\":1013.25}",
+      "choices": [
+        {"text": "422 because the simulator didn't supply received_at.", "feedback": "The server sets the arrival time. The client sends only the four measurement fields."},
+        {"text": "201 with the submitted values and a server-generated UTC arrival time.", "feedback": "Yes. The server commits the row before returning the created record."},
+        {"text": "201 with the temperature converted to 68.", "feedback": "Store Celsius. The dashboard can later convert it for display."}
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "What should happen when the only change is humidity of 145 percent?",
+      "artifact": "POST /readings\n{\"sensor_id\":\"desk\",\"temperature_c\":20,\"humidity_pct\":145,\"pressure_hpa\":1013.25}",
+      "choices": [
+        {"text": "Return 422 and leave history unchanged.", "feedback": "Yes. Validation rejects the request before the insert. Compare GET output before and after to prove that history didn't change."},
+        {"text": "Store it as 100 percent and return 201.", "feedback": "Clamping would hide a bad measurement. The agreed API rejects the whole reading instead."},
+        {"text": "Return 422 but keep the invalid reading in history.", "feedback": "The error comes before the insert. History is for accepted readings, not rejected requests."}
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "What does this restart test actually show?",
+      "artifact": "Before: MONITOR_DB=/tmp/monitor-one/readings.db\nAfter:  MONITOR_DB=/tmp/monitor-two/readings.db\nGET /readings -> []",
+      "choices": [
+        {"text": "SQLite erased the first reading during shutdown.", "feedback": "Nothing here shows the contents of the first database after the restart."},
+        {"text": "The successful POST wrote only to a Python list.", "feedback": "An empty result from a different database does not tell you how the first server stored the row."},
+        {"text": "The process started with a different database. Repeat with the original path.", "feedback": "Exactly. Persistence requires a new process and the same database file, with no new POST in between."}
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "What should GET return after one more valid POST and a restart with the same file?",
+      "artifact": "Starting state: []\nPOST 20 C, 45% -> 201\nPOST 21 C, 145% -> 422\nPOST 22 C, 48% -> 201\nRestart, then GET /readings (oldest first)",
+      "choices": [
+        {"text": "Three rows: 20, 21, 22.", "feedback": "The 21-degree request had invalid humidity and was rejected before insertion."},
+        {"text": "Two rows: 20, then 22, with the original arrival times.", "feedback": "Yes. The query lists accepted readings in insertion order. A restart does not give them new arrival times."},
+        {"text": "Two rows: 22, then 20, both with fresh arrival times.", "feedback": "Oldest first puts 20 first. The server reads the times from disk rather than stamping them again."}
+      ],
+      "correct": 1
+    }
+  ],
+  "finish": "Run the restart check on your Mac. Keep the before and after GET results, and capture the 422 response for bad humidity. Add a second valid reading and record the final order."
+}

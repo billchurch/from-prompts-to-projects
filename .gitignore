@@ -1,0 +1,6 @@
+/.course-progress.md
+.DS_Store
+.env*
+*.pem
+*.key
+credentials.*

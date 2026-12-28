@@ -1,0 +1,47 @@
+{
+  "title": "The reading stuck in the past",
+  "intro": "The simulator keeps posting successfully. Find out why the newest reading never becomes current, then choose a test that catches the bug.",
+  "steps": [
+    {
+      "prompt": "What would best separate a sensor problem from an ordering problem?",
+      "artifact": "14:00:00 POST 20.0°C → 201\n14:00:20 POST 24.5°C → 201\nDashboard at 14:00:21: 20.0°C / STALE",
+      "choices": [
+        {"text": "Restart the simulator until the card goes live", "feedback": "Successful POSTs already show that the simulator reaches the server. More of the same doesn't explain the old card."},
+        {"text": "Remove the stale badge", "feedback": "The badge reflects a genuinely old record. Removing it hides the evidence."},
+        {"text": "Compare the order from GET /readings with the order of the two successful POSTs", "feedback": "Correct. The API response can show whether the new row exists and where the browser finds it."}
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "Which result explains why the dashboard selects the old reading?",
+      "artifact": "Expected API order: oldest first\nActual GET temperatures: [24.5, 20.0]\nDashboard: current = last row\nRecent diff: ORDER BY id ASC → DESC",
+      "choices": [
+        {"text": "The server reversed the public API order", "feedback": "Correct. Both rows arrived, but the last one is now the oldest."},
+        {"text": "The current card needs to show a bigger temperature", "feedback": "The card needs the latest arrival, which is not necessarily the warmest reading."},
+        {"text": "The Fahrenheit switch broke the sensor", "feedback": "This artifact already shows the wrong order in raw Celsius. The switch isn't involved."}
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "Which test fails on the broken query for the right reason?",
+      "artifact": "POST 20.0, then POST 24.5 into an empty test database.\nGET temperatures on the broken server: [24.5, 20.0]",
+      "choices": [
+        {"text": "assert len(temps) == 2", "feedback": "The change did not remove a row, so this passes on both versions."},
+        {"text": "assert temps == [20.0, 24.5]", "feedback": "Correct. This compares the actual order to the documented order."},
+        {"text": "assert sorted(temps) == [20.0, 24.5]", "feedback": "Sorting inside the test hides the very thing you want to check: the order from the server."}
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "The new test failed as expected. What is the smallest repair that preserves the contract?",
+      "artifact": "Broken query: ORDER BY id DESC\nNew test: got [24.5, 20.0], expected [20.0, 24.5]\nOther clients still expect oldest first.",
+      "choices": [
+        {"text": "Make the dashboard use the first row, and leave the API newest-first", "feedback": "That might change this card, but it leaves the API contract broken for every client."},
+        {"text": "Remove the comparison so the check can pass", "feedback": "The red test is evidence. Removing the comparison removes the protection."},
+        {"text": "Restore the oldest-first query and rerun the same test", "feedback": "Correct. The fix restores the server contract, and the unchanged assertion can check it."}
+      ],
+      "correct": 2
+    }
+  ],
+  "finish": "Choose another contract, such as rejecting humidity above 100%, and name a specific input, an observable failure, and the result an automated test should check."
+}

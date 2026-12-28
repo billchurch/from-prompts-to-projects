@@ -1,0 +1,47 @@
+{
+  "title": "Rules the next session can use",
+  "intro": "You have a local project brief on main and no app code yet. Add working rules, check what Git will skip, and test the handoff to a fresh Codex session.",
+  "steps": [
+    {
+      "prompt": "Which file is the right place for this instruction?",
+      "artifact": "Before changing the project, inspect Git status.\nAfterward, show the diff and report the exact check you ran.",
+      "choices": [
+        {"text": "AGENTS.md", "feedback": "This tells Codex how to work and what evidence to report."},
+        {"text": ".gitignore", "feedback": "Git reads ignore patterns here, not instructions on how to work."},
+        {"text": "Only the current Codex chat", "feedback": "The current chat can use the instruction, but a fresh session needs a durable source in the project."}
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "What is the difference between these two paths?",
+      "artifact": ".gitignore: *.db\ngit ls-files: archive.db\n\narchive.db was modified.\nreadings.db is new and has never been staged.",
+      "choices": [
+        {"text": "Git ignores both because both names match.", "feedback": "A matching pattern does not remove an already tracked file from Git."},
+        {"text": "Git still reports the change to archive.db, but skips new readings.db.", "feedback": "Ignore patterns apply to paths that aren't already tracked. archive.db is tracked; readings.db isn't."},
+        {"text": "Git tracks both because the paths are in this worktree.", "feedback": "A file can exist on disk and still be ignored or untracked by Git."}
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "Which fresh-session reply respects the repo's current state?",
+      "artifact": "Tracked files: .gitignore, AGENTS.md, README.md\nRule: report what was run and what wasn't tested.\nQuestion: How would you check missing readings once an app exists?",
+      "choices": [
+        {"text": "I verified the simulator and the ESP32. Everything works.", "feedback": "There is no simulator code yet and no ESP32 test was authorized. Those results aren't supported."},
+        {"text": "I'll install the missing tools and write a simulator now.", "feedback": "This request was for a read-only answer, not a change or an installation."},
+        {"text": "Once the app exists, check that no reading gives an empty state, not 0°C. I haven't run that check.", "feedback": "That names an observable expectation and separates the proposed check from a result."}
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "What should you do before starting Lesson 12?",
+      "artifact": "$ git status --short --branch\n## main\n M AGENTS.md\n\nLatest commit: Add project rules\nThe unstaged edit is your approved clarification.",
+      "choices": [
+        {"text": "Read the edit, stage it by name, review the staged diff, and commit it.", "feedback": "Your approved clarification belongs in the clean committed starting point for Lesson 12."},
+        {"text": "Start planning now. The earlier commit means the repo is clean.", "feedback": "The M means an unstaged edit is still present. A previous commit does not save this version."},
+        {"text": "Restore the file to the latest commit to get a clean tree right away.", "feedback": "That would discard a useful clarification you meant to keep. Review it and record it instead."}
+      ],
+      "correct": 0
+    }
+  ],
+  "finish": "Pick one rule in your own AGENTS.md. In a fresh read-only session, ask what the rule means for one proposed change. Record what the session can check today and what must wait for the app."
+}

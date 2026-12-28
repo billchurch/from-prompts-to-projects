@@ -1,0 +1,47 @@
+{
+  "title": "Port a copy, not your only sketch",
+  "intro": "An ESP32 contact monitor compiles in Arduino IDE. Bring it into PlatformIO without bringing a password into Git or changing the input pin.",
+  "steps": [
+    {
+      "prompt": "Which folder should you open in Codex?",
+      "artifact": "~/Documents/Arduino/DeskContact/   ← original; Verify succeeded\n~/Developer/DeskContact-port/     ← new copy; includes Wi-Fi values",
+      "choices": [
+        {"text": "The Arduino original, because it already compiles.", "feedback": "An edit there would change the only known working sketch. Keep the original for Arduino Verify."},
+        {"text": "The new copy, after I inspect it and replace real values locally.", "feedback": "Correct. A sanitized copy gives Codex what it needs while keeping the original and its secrets out of the workspace."},
+        {"text": "The raw copy now. Git ignore rules protect it from Codex.", "feedback": "Git ignore rules govern staging, not which files Codex can read. Sanitize the copy before opening it."}
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "What should you fix first in this failed port?",
+      "artifact": "src/main.cpp: error: 'readContact' was not declared in this scope\nvoid loop() { Serial.println(readContact()); }\nint readContact() { return digitalRead(4); }",
+      "choices": [
+        {"text": "Add a matching int readContact(); declaration above loop().", "feedback": "Correct. The C++ compiler needs to know the function signature at its first call. This edit does not change the input."},
+        {"text": "Rename readContact to read_contact only where loop calls it.", "feedback": "That call would still have no declaration or matching function definition."},
+        {"text": "Change digitalRead(4) to digitalRead(14).", "feedback": "The error is about a function name, not a pin. A new pin would change behavior without fixing the error."}
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "What do the two passing builds let you conclude?",
+      "artifact": "Arduino IDE Verify: success\nPlatformIO esp32dev Build: success\n-const int CONTACT_PIN = 4;\n+const int CONTACT_PIN = 14;",
+      "choices": [
+        {"text": "The sketch still reads pin 4 because both builds passed.", "feedback": "The port now reads pin 14. Compilation can accept either number."},
+        {"text": "The new pin has been tested against the board's wiring.", "feedback": "No board was involved. The result proves nothing about physical wiring."},
+        {"text": "Both compile, but I should restore pin 4 and build again.", "feedback": "Correct. Restore the old behavior in the port only, then verify the corrected copy."}
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "Is this local history safe to publish now?",
+      "artifact": "Commit two: deleted include/secrets.h and added ignore rule\nCommit one: originally added include/secrets.h with a real password\nWorking tree clean. No remote push yet.",
+      "choices": [
+        {"text": "No. Start fresh Git history with inspected, sanitized files and no copied .git directory.", "feedback": "Correct. A push can include older commits. A new clean history avoids publishing commit one; keep the Arduino original unchanged."},
+        {"text": "Yes, because the status output is clean.", "feedback": "A clean status means the current working tree matches the latest commit. It says nothing about old commits."},
+        {"text": "Yes, provided the remote repository is private.", "feedback": "Private controls access. The password would still be stored in the published history."}
+      ],
+      "correct": 0
+    }
+  ],
+  "finish": "Migrate the example or a copy of your own sketch. Record the two build results and three values you checked stayed the same. Mark hardware as not tested."
+}

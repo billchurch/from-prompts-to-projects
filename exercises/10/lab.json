@@ -1,0 +1,47 @@
+{
+  "title": "Interview before you build",
+  "intro": "You have a working practice folder. Now you need a brief for a different project: an environmental monitor that runs on your Mac without a board.",
+  "steps": [
+    {
+      "prompt": "What should you ask Codex to do first?",
+      "artifact": "Goal: show current and past temperature, humidity and pressure.\nAvailable today: one Mac, no ESP32 attached.\nOpen: what to show when the sensor stops.",
+      "choices": [
+        {"text": "Generate a complete prototype so I can decide what I want.", "feedback": "A prototype would already choose how to handle missing data. Ask about that decision before telling Codex to write code."},
+        {"text": "Interview me about open decisions and wait. Don't create files or run commands.", "feedback": "This gives Codex a clear job without asking it to invent a design or change a folder."},
+        {"text": "Start by asking for my Wi-Fi password.", "feedback": "The simulator runs on the Mac. Nothing in this interview needs a real password."}
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "Which answer closes the gap left by this question?",
+      "artifact": "Codex: The sensor stops sending readings. What should the dashboard show?\nLast reading: 20°C\nNo new reading since then.",
+      "choices": [
+        {"text": "Keep 20°C and mark it stale when the reading ages out.", "feedback": "That keeps the last observed value without implying the sensor is still sending it."},
+        {"text": "Show 0°C until the sensor starts again.", "feedback": "Zero is a real temperature, not a sign that a reading is missing."},
+        {"text": "Keep 20°C without any change to the display.", "feedback": "A user would have no way to distinguish an old reading from a live one."}
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "Where should the new project brief go?",
+      "artifact": "Codex selected folder: ~/Developer/monitor-practice\nExisting files: app.js, visuals/diff.txt\nExpected new repo: ~/Developer/environment-monitor",
+      "choices": [
+        {"text": "In the selected practice folder, since it already has Git.", "feedback": "The practice folder is a different repository with a working example you want to keep intact."},
+        {"text": "Only in the interview chat, since it's already written there.", "feedback": "A new session won't have the brief in its project folder. Save the agreed decisions in a file."},
+        {"text": "In README.md at the root of a new local environment-monitor repository.", "feedback": "This gives the new project its own folder, Git history and brief without touching the practice files."}
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "What should you do with this staged snapshot?",
+      "artifact": "$ git diff --cached --name-only\nREADME.md\nserver/main.py\n\nApproved scope: save the agreed brief only.",
+      "choices": [
+        {"text": "Commit both files, because the server will eventually be needed.", "feedback": "The server was not approved. Saving it now hides a design decision inside the brief commit."},
+        {"text": "Unstage and inspect the extra file; commit only the reviewed brief once the scope is correct.", "feedback": "Unstaging preserves the file for inspection. Resolve the extra file separately rather than recording or deleting it by accident."},
+        {"text": "Push the snapshot to a private remote so it can be reviewed there.", "feedback": "There is no remote yet, and pushing can't replace reviewing the local staging area."}
+      ],
+      "correct": 1
+    }
+  ],
+  "finish": "Run your own read-only interview. Save and commit the brief, then write one unresolved question for Lesson 12. Include what observable result would depend on its answer."
+}

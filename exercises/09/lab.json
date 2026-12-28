@@ -1,0 +1,47 @@
+{
+  "title": "Start a fresh conversation",
+  "intro": "Codex reached a usage limit before reviewing a timer comment in monitor-practice. The last push to private GitHub had a Read button and a working five-second timer. Use the files and Git, not the old conversation, to pick up the work.",
+  "steps": [
+    {
+      "prompt": "Which part of the task had already happened when the old conversation stopped?",
+      "artifact": "$ git status --short --branch\n## main...origin/main\n M app.js\n$ git diff\n refresh();\n+// Poll every five seconds.\n setInterval(refresh, 5000);",
+      "choices": [
+        {"text": "GitHub already received the comment.", "feedback": "This evidence shows an unstaged working-file edit, not a commit or push."},
+        {"text": "The comment was saved in app.js but not staged.", "feedback": "Yes. The space before M means the change is in the working file. The diff shows the comment."},
+        {"text": "The comment only existed in the old conversation.", "feedback": "The terminal diff shows the comment on disk. Ending the conversation did not remove it."}
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "You still cannot send a prompt. How can you make progress?",
+      "artifact": "Example service state: usage limit still in effect\nLocal checkout: ~/Developer/monitor-practice\nRemaining task: prove no behavior changed",
+      "choices": [
+        {"text": "Use Terminal to inspect both diffs and write a short local handoff.", "feedback": "Yes. Existing files and Git are available without model access. The handoff lets you resume later."},
+        {"text": "Create a new conversation to reset usage.", "feedback": "A new thread changes the context, not the usage limit."},
+        {"text": "Clone again so the new chat can see the draft.", "feedback": "A clone of the remote would not contain this unstaged comment."}
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "Access is available again. What should the first request in the new thread do?",
+      "artifact": "Handoff: ~/Developer/monitor-practice, main. Goal: one timer comment. Observed: app.js has an unstaged edit. Keep Read and 5000 ms. Browser not checked.",
+      "choices": [
+        {"text": "Ask Codex to finish the job from memory.", "feedback": "The old conversation is not needed and should not be assumed available in the new thread."},
+        {"text": "Send the whole old conversation and ask Codex to push the result.", "feedback": "A transcript is not current evidence. This jumps to publication before reviewing the change."},
+        {"text": "Open the same folder, paste the note, and ask for a read-only status and diff review.", "feedback": "Yes. The note explains intent. The root, status, and both diffs show what is true now."}
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "The fresh review finds this staged diff. What do you do before committing?",
+      "artifact": "Expected from handoff: comment only\n$ git diff --cached\n-setInterval(refresh, 5000);\n+setInterval(refresh, 50);",
+      "choices": [
+        {"text": "Commit because the note says the timer is safe.", "feedback": "A note describes an earlier observation. The staged diff is what the next commit would actually save."},
+        {"text": "Stop and inspect the unexpected staged edit before choosing what to keep.", "feedback": "Yes. The staged snapshot would change behavior. Do not commit or discard work until you know why it is there."},
+        {"text": "Approve a push because that will restore the five-second timer.", "feedback": "A push sends commits. It does not repair staged changes or verify behavior."}
+      ],
+      "correct": 1
+    }
+  ],
+  "finish": "Write a handoff outside the practice repository. Ask a new thread in the same folder to independently reconstruct the state; if limited, do that review by hand. Compare its report with Git and record one verified fact and one thing you did not verify."
+}

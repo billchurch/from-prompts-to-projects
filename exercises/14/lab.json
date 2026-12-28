@@ -1,0 +1,47 @@
+{
+  "title": "Simulate the sensor",
+  "intro": "The API does not exist yet. Inspect the simulator's expected terminal output and decide what each run proves.",
+  "steps": [
+    {
+      "prompt": "What does this command do without a server?",
+      "artifact": "$ python3 simulator.py --once --dry-run\nURL = \"http://127.0.0.1:8000/readings\"",
+      "choices": [
+        {"text": "Prints one JSON reading, then exits successfully.", "feedback": "Dry run prints the payload instead of connecting. The once switch stops after one reading."},
+        {"text": "Tries a POST, reports connection refused and exits.", "feedback": "That can happen without dry run. This command never opens a connection."},
+        {"text": "Prints a new JSON object every five seconds.", "feedback": "Without the once switch it would repeat. This command stops after one object."}
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "Which output matches the wire format and the default reading?",
+      "artifact": "Units: Celsius, percent humidity, hectopascals\nSensor: desk\nDefault values: 20.0, 45.0, 1013.25",
+      "choices": [
+        {"text": "{\"sensor_id\":\"desk\",\"temperature_c\":68,\"humidity_pct\":45,\"pressure_hpa\":1013.25}", "feedback": "Sixty-eight is the Fahrenheit conversion. The payload must keep the original twenty Celsius."},
+        {"text": "{\"sensor_id\":\"desk\",\"temperature_c\":20,\"humidity_pct\":45,\"pressure_hpa\":1013.25}", "feedback": "Yes. All four keys and values match the contract. JSON can write twenty with or without the decimal point."},
+        {"text": "{\"sensor_id\":\"desk\",\"temperature_c\":20,\"humidity_pct\":0.45,\"pressure_hpa\":1013.25}", "feedback": "The humidity field uses percent, not a fraction between zero and one."}
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "What should win when both switches appear?",
+      "artifact": "$ python3 simulator.py --once --dry-run --fail-read\n\nThe failure check runs before the script builds a payload.",
+      "choices": [
+        {"text": "Dry run prints the usual JSON and exits zero.", "feedback": "The script exits on the failure before it creates the JSON."},
+        {"text": "The script prints a reading with zero temperature and exits one.", "feedback": "Zero is a measurement, not a missing value. The script should not print a payload at all."},
+        {"text": "No JSON on standard output, an error on standard error, and exit code one.", "feedback": "Exactly. The failure happens before any print or send of a reading."}
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "What does this dry run let you test today?",
+      "artifact": "$ python3 simulator.py --once --dry-run --humidity 145\n{\"sensor_id\":\"desk\",\"temperature_c\":20.0,\"humidity_pct\":145.0,\"pressure_hpa\":1013.25}",
+      "choices": [
+        {"text": "The simulator can produce a specific bad payload without a server.", "feedback": "Yes. Once the API exists, send that same payload without dry run to test rejection."},
+        {"text": "The server rejects humidity above one hundred.", "feedback": "Nothing went over the network. To prove rejection, run against the API and check its response and stored history."},
+        {"text": "The simulator treats the bad humidity as an absent reading.", "feedback": "It printed an object with a humidity field. That's an invalid value, not an absent reading."}
+      ],
+      "correct": 0
+    }
+  ],
+  "finish": "In your project, capture one successful dry-run JSON line. Then capture both streams and the exit code from a run with dry-run and fail-read. Explain why neither run needs an API."
+}

@@ -1,0 +1,47 @@
+{
+  "title": "Build firmware",
+  "intro": "You're building the ESP32 version of the monitor on a Mac with no board attached. Use each artifact to decide what to do next and what the evidence actually proves.",
+  "steps": [
+    {
+      "prompt": "Which command builds the configured environment without writing to a board?",
+      "artifact": "# Run from the environment-monitor root\n# firmware/platformio.ini\n[env:esp32dev]\nplatform = espressif32\nboard = esp32dev\nframework = arduino",
+      "choices": [
+        {"text": "pio run -d firmware -e esp32dev", "feedback": "This selects the firmware directory and the esp32dev environment. With no upload target, it builds on the Mac."},
+        {"text": "pio run -d firmware -e esp32dev -t upload", "feedback": "The upload target tries to write to a board. Leave it off for this checkpoint."},
+        {"text": "pio run -e arduino", "feedback": "Arduino is the framework, not the environment name. The PlatformIO project is also under firmware/, not at the repo root."}
+      ],
+      "correct": 0
+    },
+    {
+      "prompt": "A clean copy of the repo fails because there is no secrets.h. What change lets the firmware build with no secrets?",
+      "artifact": "// firmware/src/main.cpp\n#include <Arduino.h>\n#include \"secrets.h\"\n\nsrc/main.cpp:2:10: fatal error: secrets.h: No such file or directory\nTracked: firmware/include/secrets.example.h",
+      "choices": [
+        {"text": "Track the private header with real Wi-Fi settings because origin is private.", "feedback": "That adds credentials to Git history. A private repository does not make them safe to commit."},
+        {"text": "Remove the POST code so there is nothing left to configure.", "feedback": "That removes the feature you need to build. The build should still compile the networking code."},
+        {"text": "Include the private header only when present; otherwise use the blank example.", "feedback": "The same code builds with blank settings and skips networking at runtime until it is configured."}
+      ],
+      "correct": 2
+    },
+    {
+      "prompt": "The build succeeds. Which claim fits this evidence?",
+      "artifact": "Illustrative output:\nProcessing esp32dev\nBuilding .pio/build/esp32dev/firmware.bin\n================ [SUCCESS] ================\nBoard attached: no",
+      "choices": [
+        {"text": "The board connected to Wi-Fi and opened its status page.", "feedback": "No board ran this sketch. The local page and Wi-Fi connection need a runtime check."},
+        {"text": "PlatformIO built an ESP32 firmware image on the Mac.", "feedback": "The selected target compiled and linked, and PlatformIO reported the image it built. Nothing here confirms upload or runtime behavior."},
+        {"text": "The server added a simulated reading to SQLite.", "feedback": "A build doesn't send a POST. Verify a new server row separately if you ever run the firmware."}
+      ],
+      "correct": 1
+    },
+    {
+      "prompt": "In a later hardware test, could the ESP32 use the Python simulator's URL to reach the Mac?",
+      "artifact": "Mac simulator URL: http://127.0.0.1:8000/readings\nMac server bind:   127.0.0.1:8000\nSender now:        a separate ESP32",
+      "choices": [
+        {"text": "Yes, loopback always sends the request to the Mac that compiled the program.", "feedback": "The address is interpreted by the machine running the code, not the machine that built it."},
+        {"text": "Yes, compiling for esp32dev changes the URL to the Mac's network address.", "feedback": "The build doesn't rewrite the URL or change the listener. The compiler accepts a string without testing the destination."},
+        {"text": "No. Loopback on the ESP32 means the ESP32; the Mac listener is local to the Mac.", "feedback": "Correct. Board-to-Mac networking is a separate runtime test. Leave the bind address unchanged for this build-only lesson."}
+      ],
+      "correct": 2
+    }
+  ],
+  "finish": "Follow Lesson 17 to build without a board or private header. Keep the environment name, result, and binary path together, then write what would still need a board test."
+}

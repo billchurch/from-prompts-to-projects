@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice 18 · From Prompts to Projects</title>
+<link rel="stylesheet" href="../lab.css">
+<main>
+  <header><a href="../../lessons/18.md">Lesson 18</a><span>From Prompts to Projects</span></header>
+  <h1 id="title"></h1><p id="intro"></p>
+  <section>
+    <div id="position"></div><h2 id="prompt" tabindex="-1"></h2>
+    <pre id="evidence"></pre><div id="choices"></div>
+    <p id="feedback" role="status"></p>
+    <footer><button id="reset">Start over</button><button id="next" hidden>Next</button></footer>
+  </section>
+  <noscript>Enable JavaScript for the interactive exercise, or follow the written lesson.</noscript>
+</main>
+<script type="application/json" id="lab-data">{"title":"Put Fahrenheit on its own branch","intro":"The monitor works. Add a Fahrenheit display without converting stored Celsius or changing main.","steps":[{"prompt":"Where will the next commit land after these commands?","artifact":"$ git switch -c feature/fahrenheit\nSwitched to a new branch 'feature/fahrenheit'\n$ git branch\n* feature/fahrenheit\n  main","choices":[{"text":"On main and the feature branch","feedback":"Both names point to the same commit for now, but the next commit advances only the current branch."},{"text":"On feature/fahrenheit only","feedback":"The star marks the current branch. Its next commit leaves the main branch pointer alone."},{"text":"On GitHub main only","feedback":"A commit is local. No GitHub branch moves until you push to it."}],"correct":1},{"prompt":"What should Codex change to meet the request?","artifact":"Reading from the API: {\"temperature_c\":20}\nDashboard: 20.0 °C\nProject rule: store Celsius; convert only for display.","choices":[{"text":"Format the displayed value in web/app.js and leave the reading alone","feedback":"The screen can show 68 °F while the object and the API still contain 20 °C."},{"text":"Write 68 back to temperature_c before drawing","feedback":"Changing the shared reading corrupts its meaning: 68 is Fahrenheit, not Celsius."},{"text":"Change POST /readings to store Fahrenheit","feedback":"The unit is a browser choice. Changing storage breaks the contract for other clients."}],"correct":0},{"prompt":"Which pair of observations supports the display-only claim?","artifact":"One saved sample: desk at 20 °C\nDashboard is now in F mode.\nThe simulator is stopped, so no new records arrive.","choices":[{"text":"Dashboard shows 68 °F and API reports temperature_c: 68","feedback":"The label looks right, but Celsius data has changed."},{"text":"Dashboard shows 20 °F and API reports temperature_c: 20","feedback":"The API value is right, but the screen changed the label without converting the number."},{"text":"Dashboard shows 68 °F and API reports temperature_c: 20","feedback":"The display converted the value while the Celsius record remained unchanged."}],"correct":2},{"prompt":"What will you see if you switch to local main now?","artifact":"$ git status --short\n(no output)\nGitHub: PR #4 OPEN\nbase: main\nhead: feature/fahrenheit","choices":[{"text":"The toggle, because the PR is open","feedback":"An open PR proposes a merge. It does not change main."},{"text":"The original Celsius-only file, with the PR still open","feedback":"Switching branches updates your working files. It does not touch the PR or move either branch."},{"text":"The original file, and GitHub closes the PR","feedback":"GitHub does not close a PR when you change branches on your Mac."}],"correct":1}],"finish":"In your own monitor, save the open PR URL and one pair of observations for the same reading: the Fahrenheit display and the unchanged Celsius API value. Leave the PR open for review."}</script>
+<script src="../lab.js"></script>
+</html>
