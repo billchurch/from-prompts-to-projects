@@ -41,11 +41,11 @@ const intro=`<section class="intro"><div><p class="eyebrow">A hands-on course fo
 <h1>From Prompts<br>to Projects</h1>
 <p>You changed one button. Now the thermometer is stuck. Which line broke it?</p>
 <p>Learn Git, GitHub and Codex as you build an ESP32 dashboard. Start in a browser. No board required.</p>
-<div class="actions"><a class="primary" href="lessons/01.html">Start Lesson 01 →</a><a href="#lessons">All 23 lessons</a></div></div>
+<div class="actions"><a class="primary" href="lessons/01.html">Start Lesson 01 →</a><a href="https://www.youtube.com/playlist?list=PLBnxy4_ZLR94">Watch the YouTube playlist <span aria-hidden="true">↗</span></a></div></div>
 <figure><figcaption><span>app.js</span>git diff</figcaption>
 <pre><del>- button.textContent = "Go";</del>\n<ins>+ button.textContent = "Read";</ins>\n  refresh();\n<del>- setInterval(refresh, 5000);</del></pre>
 <div class="sensor"><div><small>Desk sensor</small><strong>72 °F</strong></div><div><small>Last reading</small><b>6 hours ago</b></div></div></figure></section>`;
-const overview=`<section id="start-in-a-browser"><h2>Start in a browser</h2><p>Read a lesson, then try the lab. Look for <strong>Watch on YouTube</strong> where a video is available. The labs work without an account.</p><p>Working offline? ${zip}, extract the whole folder, then open <code>index.html</code>. Keep the files together. Videos need an internet connection.</p></section>`;
+const overview=`<section id="start-in-a-browser"><h2>Start in a browser</h2><p>Browse <a href="#lessons">all 23 lessons</a>. Read or watch a lesson, then try the lab. The labs work without an account.</p><p>Working offline? ${zip}, extract the whole folder, then open <code>index.html</code>. Keep the files together. Videos need an internet connection.</p></section>`;
 let catalog='<section id="lessons"><h2>Course outline</h2>';
 for (const [i,{id,title,summary}] of lessons.entries()) {
   assert.equal(id,String(i+1).padStart(2,'0'));
